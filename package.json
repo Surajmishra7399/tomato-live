@@ -1,0 +1,16 @@
+{
+  "name": "tomato-live",
+  "type": "module",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,web,dispatch -c blue,green,magenta \"npm:dev -w backend\" \"npm:dev -w frontend\" \"npm:dev:worker -w backend\"",
+    "build": "npm run build -w backend && npm run build -w frontend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

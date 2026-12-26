@@ -1,0 +1,75 @@
+import { Router, type Request, type Response, type NextFunction } from 'express';
+import type { Pool } from 'pg';
+import { z } from 'zod';
+import { requestRefund, checkRefund } from './payment-links.js';
+
+const wrap=(fn:(req:Request,res:Response)=>Promise<unknown>)=>(req:Request,res:Response,next:NextFunction)=>{void fn(req,res).catch(next)};
+const id=z.string().uuid();
+export function adminRouter(pool:Pool) {
+  const router=Router();
+  router.get('/refunds',wrap(async(_req,res)=>{
+    const r=await pool.query('SELECT * FROM refund_requests ORDER BY created_at DESC LIMIT 100');return res.json(r.rows);
+  }));
+  router.post('/refunds/:id/process',wrap(async(req,res)=>{
+    if(!id.safeParse(req.params.id).success)return res.status(400).json({error:'Invalid order'});
+    try{return res.json(await requestRefund(pool,String(req.params.id)));}catch{return res.status(409).json({error:'Refund could not be confirmed. Check its status in Razorpay before retrying.'});}
+  }));
+  router.post('/refunds/:id/check',wrap(async(req,res)=>{
+    const p=z.object({refundId:z.string().max(100)}).safeParse(req.body);
+    if(!id.safeParse(req.params.id).success||!p.success)return res.status(400).json({error:'Invalid refund details'});
+    try{return res.json(await checkRefund(pool,String(req.params.id),p.data.refundId));}catch{return res.status(409).json({error:'Refund could not be verified'});}
+  }));
+  router.get('/overview',wrap(async(_req,res)=>{
+    const [summary,orders,riders,restaurants,customers]=await Promise.all([
+      pool.query(`SELECT (SELECT count(*)::int FROM orders) AS total_orders,
+        (SELECT count(*)::int FROM orders WHERE status NOT IN ('DELIVERED','CANCELLED')) AS active_orders,
+        (SELECT count(*)::int FROM orders WHERE status='DELIVERED') AS completed_orders,
+        (SELECT count(*)::int FROM orders WHERE status='CANCELLED') AS cancelled_orders,
+        (SELECT coalesce(sum(total_cents),0) FROM orders WHERE status='DELIVERED') AS revenue_cents,
+        (SELECT count(*)::int FROM riders WHERE is_online AND last_seen_at>now()-interval '60 seconds') AS online_riders,
+        (SELECT count(*)::int FROM riders WHERE NOT is_online OR last_seen_at IS NULL OR last_seen_at<=now()-interval '60 seconds') AS offline_riders,
+        (SELECT count(*)::int FROM restaurants WHERE is_open) AS open_restaurants,
+        (SELECT avg(extract(epoch FROM (d.occurred_at-p.occurred_at))/60) FROM order_events p JOIN order_events d ON d.order_id=p.order_id
+          WHERE p.status='PLACED' AND d.status='DELIVERED') AS average_minutes,
+        (SELECT count(*)::int FROM delivery_offers WHERE status='ACCEPTED') AS accepted_offers,
+        (SELECT count(*)::int FROM delivery_offers WHERE status IN ('ACCEPTED','REJECTED','EXPIRED')) AS closed_offers`),
+      pool.query(`SELECT o.id,o.status,o.total_cents,o.created_at,r.name AS restaurant FROM orders o
+        JOIN restaurants r ON r.id=o.restaurant_id ORDER BY o.created_at DESC LIMIT 100`),
+      pool.query(`SELECT r.id,u.email,r.capacity,r.is_online AND r.last_seen_at>now()-interval '60 seconds' AS online,
+        CASE WHEN r.is_online AND r.last_seen_at>now()-interval '60 seconds' THEN r.latitude END AS latitude,
+        CASE WHEN r.is_online AND r.last_seen_at>now()-interval '60 seconds' THEN r.longitude END AS longitude,
+        r.last_seen_at,(SELECT count(*)::int FROM assignments a WHERE a.rider_id=r.id AND a.state='ACCEPTED') AS active
+        FROM riders r JOIN users u ON u.id=r.user_id ORDER BY u.email LIMIT 200`),
+      pool.query('SELECT id,name,is_open,latitude,longitude FROM restaurants ORDER BY name LIMIT 200'),
+      pool.query(`SELECT u.id,u.email,count(o.id)::int AS orders FROM users u LEFT JOIN orders o ON o.customer_id=u.id
+        WHERE u.role='CUSTOMER' GROUP BY u.id ORDER BY u.email LIMIT 200`)
+    ]);
+    res.json({summary:summary.rows[0],orders:orders.rows,riders:riders.rows,restaurants:restaurants.rows,customers:customers.rows});
+  }));
+  router.patch('/restaurants/:id',wrap(async(req,res)=>{
+    const p=z.object({open:z.boolean()}).safeParse(req.body);
+    if(!id.safeParse(req.params.id).success||!p.success)return res.status(400).json({error:'Invalid restaurant update'});
+    const r=await pool.query('UPDATE restaurants SET is_open=$2 WHERE id=$1 RETURNING id,is_open',[req.params.id,p.data.open]);
+    return r.rowCount?res.json(r.rows[0]):res.status(404).json({error:'Restaurant not found'});
+  }));
+  router.patch('/riders/:id',wrap(async(req,res)=>{
+    const p=z.object({capacity:z.number().int().min(1).max(5)}).safeParse(req.body);
+    if(!id.safeParse(req.params.id).success||!p.success)return res.status(400).json({error:'Invalid rider update'});
+    const r=await pool.query('UPDATE riders SET capacity=$2 WHERE id=$1 RETURNING id,capacity',[req.params.id,p.data.capacity]);
+    return r.rowCount?res.json(r.rows[0]):res.status(404).json({error:'Rider not found'});
+  }));
+  router.post('/earnings',wrap(async(req,res)=>{
+    const p=z.object({orderId:id,amountCents:z.number().int().positive().max(10000000)}).safeParse(req.body);
+    if(!p.success)return res.status(400).json({error:'Invalid earnings record'});
+    const r=await pool.query(`INSERT INTO rider_earnings(order_id,amount_cents)
+      SELECT order_id,$2 FROM assignments WHERE order_id=$1 AND state='COMPLETED'
+      ON CONFLICT DO NOTHING RETURNING order_id`,[p.data.orderId,p.data.amountCents]);
+    return r.rowCount?res.status(201).json(r.rows[0]):res.status(409).json({error:'Delivery incomplete or earnings already recorded'});
+  }));
+  router.get('/customers/:id/orders',wrap(async(req,res)=>{
+    if(!id.safeParse(req.params.id).success)return res.status(400).json({error:'Invalid customer'});
+    const r=await pool.query('SELECT id,status,total_cents,created_at FROM orders WHERE customer_id=$1 ORDER BY created_at DESC LIMIT 50',[req.params.id]);
+    res.json({orders:r.rows});
+  }));
+  return router;
+}

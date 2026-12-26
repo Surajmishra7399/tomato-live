@@ -1,0 +1,32 @@
+[
+  {
+    "file": "pizza.jpg",
+    "title": "Pizza Margherita 01.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Pizza_Margherita_01.jpg"
+  },
+  {
+    "file": "cheeseburger.jpg",
+    "title": "A cheeseburger.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:A_cheeseburger.jpg"
+  },
+  {
+    "file": "vegetarian-thali.jpg",
+    "title": "Veg indian thali.jpeg",
+    "source": "https://commons.wikimedia.org/wiki/File:Veg_indian_thali.jpeg"
+  },
+  {
+    "file": "paneer-naan.jpg",
+    "title": "Homemade Garlic Butter Naan with Paneer Curry.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Homemade_Garlic_Butter_Naan_with_Paneer_Curry.jpg"
+  },
+  {
+    "file": "hakka-noodles.jpg",
+    "title": "Hakka Noodles.JPG",
+    "source": "https://commons.wikimedia.org/wiki/File:Hakka_Noodles.JPG"
+  },
+  {
+    "file": "chocolate-cake.jpg",
+    "title": "ChocolateCake.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:ChocolateCake.jpg"
+  }
+]
