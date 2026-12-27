@@ -11,6 +11,20 @@ const wrap=(fn:(req:Request,res:Response)=>Promise<unknown>)=>(req:Request,res:R
 const actor=(req:Request)=>(req as any).user as {id:string;role:string};
 export function aiRouter(pool:Pool) {
   const router=Router();
+  router.get('/admin/readiness',wrap(async(req,res)=>{
+    if(actor(req).role!=='ADMIN')return res.status(403).json({error:'Administrator account required'});
+    const q=await pool.query(`SELECT
+      (SELECT count(*)::int FROM orders WHERE status='DELIVERED') AS delivered,
+      (SELECT count(*)::int FROM prediction_snapshots) AS snapshots,
+      (SELECT count(DISTINCT order_id)::int FROM order_events WHERE status='READY') AS ready,
+      (SELECT count(*)::int FROM restaurants WHERE owner_id IS NOT NULL) AS owned_kitchens`);
+    const models=artifact()?.models;
+    return res.json({providerConfigured:Boolean(configuredProvider()),
+      neonConfigured:Boolean(process.env.NEON_AI_GATEWAY_BASE_URL&&process.env.NEON_AI_GATEWAY_TOKEN),
+      neonEnabled:process.env.NEON_AI_ENABLED==='true',...q.rows[0],
+      trained:{eta:Boolean(models?.eta),prep:Boolean(models?.prep),delay:Boolean(models?.delay),
+        demand:Boolean(models?.demand&&Object.keys(models.demand).length)}});
+  }));
   router.get('/config',(_req,res)=>res.json({available:Boolean(configuredProvider())}));
   router.get('/orders/:id/eta',wrap(async(req,res)=>{
     const id=z.string().uuid().safeParse(req.params.id);

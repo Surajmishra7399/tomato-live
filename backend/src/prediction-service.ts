@@ -6,7 +6,7 @@ type Model={features:string[];weights:number[];intercept:number;residual_p90?:nu
 type Artifact={version:string;source:string;models:{eta?:Model|null;prep?:Model|null;delay?:Model|null;demand?:Record<string,Model>}};
 let cached:Artifact|null=null,stamp=0;
 export function artifact():Artifact|null {
-  const path=process.env.ML_MODEL_PATH || new URL('../../ml/models/current.json',import.meta.url);
+  const path=process.env.ML_MODEL_PATH || new URL('../../ml/artifacts/current.json',import.meta.url);
   try {
     const modified=statSync(path).mtimeMs;
     if(modified!==stamp){cached=JSON.parse(readFileSync(path,'utf8')) as Artifact;stamp=modified;}

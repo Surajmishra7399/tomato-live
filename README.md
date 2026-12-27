@@ -50,7 +50,7 @@ node --env-file=backend/.env scripts/export-training.mjs
 python ml/train_stdlib.py
 ```
 
-For the scikit-learn implementation, install `ml/requirements.txt` in a Python environment and run `python ml/train.py`. The standard-library implementation is available when native scientific libraries cannot run. Both use chronological holdouts and export coefficients to `ml/models/current.json`. The API reloads the file when it changes. Set `ML_MODEL_PATH` to use another location. Training requires enough completed orders and hourly history. Until then, predictions use labelled baselines. Delay probabilities are available only with a trained classifier. Training metrics from synthetic tests are not evidence of real-world accuracy.
+For the scikit-learn implementation, install `ml/requirements.txt` in a Python environment and run `python ml/train.py`. The standard-library implementation is available when native scientific libraries cannot run. Both use chronological holdouts and export coefficients to `ml/artifacts/current.json`. The API reloads the file when it changes. Set `ML_MODEL_PATH` to use another location. Training requires enough completed orders and hourly history. Until then, predictions use labelled baselines. Delay probabilities are available only with a trained classifier. Training metrics from synthetic tests are not evidence of real-world accuracy.
 
 ```powershell
 python -m unittest discover -s ml -p test_training.py

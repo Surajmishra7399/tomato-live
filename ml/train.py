@@ -78,7 +78,7 @@ def demand_model(series):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--input", default="ml/data/training.json")
-    parser.add_argument("--output", default="ml/models/current.json")
+    parser.add_argument("--output", default="ml/artifacts/current.json")
     parser.add_argument("--delay-minutes", type=float, default=45)
     args = parser.parse_args()
     data = pd.DataFrame(json.loads(Path(args.input).read_text(encoding="utf-8")))

@@ -136,7 +136,7 @@ def train(records, threshold=45):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--input", default="ml/data/training.json")
-    parser.add_argument("--output", default="ml/models/current.json")
+    parser.add_argument("--output", default="ml/artifacts/current.json")
     parser.add_argument("--delay-minutes", type=float, default=45)
     args = parser.parse_args()
     models = train(json.loads(Path(args.input).read_text(encoding="utf-8")), args.delay_minutes)
