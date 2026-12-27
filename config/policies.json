@@ -1,11 +1,65 @@
 {
   "approvedForPublication": false,
+  "lastUpdated": "2026-12-27",
   "effectiveDate": "",
   "legalName": "",
   "businessAddress": "",
-  "supportEmail": "",
-  "grievanceContact": "",
-  "privacy": "Tomato Live uses account details, delivery addresses and order information to operate ordering, payment and delivery. Rider location is used for dispatch and tracking. Contact the support address to ask about access, correction or deletion of your information. Payment details are handled by the payment provider.",
-  "terms": "Customers can place orders from available restaurants within the service area. Prices, fees and applicable discounts are shown before confirmation. Restaurants and riders must complete platform approval. Orders remain subject to availability and payment confirmation. Contact support for order issues.",
-  "refunds": "Customers can request cancellation before restaurant acceptance where the order workflow permits it. For a payment or delivery issue, contact support with the order reference. Eligible paid cancellations are reviewed for refund. The payment provider processes approved refunds. Contact support for the status of a refund."
+  "brand": "Tomato Live",
+  "owner": "Balram Misra",
+  "businessType": "Online Food Ordering and Delivery Platform",
+  "location": "Bhopal, Madhya Pradesh, India",
+  "website": "https://tomato-live-ten.vercel.app/",
+  "supportEmail": "tomatolive.help@gmail.com",
+  "grievanceContact": "Balram Misra · tomatolive.grievance@gmail.com",
+  "supportHours": "9:00 AM – 10:00 PM IST, Monday–Sunday",
+  "pages": {
+    "about": {
+      "title": "About Us",
+      "body": "Tomato Live is an online food ordering and delivery platform connecting customers, restaurants and delivery partners in Bhopal."
+    },
+    "contact": {
+      "title": "Contact Us",
+      "body": "Email tomatolive.help@gmail.com. Support hours are 9:00 AM – 10:00 PM IST, Monday–Sunday. Business address pending verification."
+    },
+    "privacy": {
+      "title": "Privacy Policy",
+      "body": "We collect necessary account, delivery and order information. We share necessary information with restaurants, delivery partners and payment providers. We do not sell personal information. Contact support for correction or deletion. We work to protect information against unauthorized access."
+    },
+    "terms": {
+      "title": "Terms and Conditions",
+      "body": "Orders depend on location and restaurant availability. Review prices, charges and discounts before confirmation. Contact support for order issues. Cancellation and refund rules apply."
+    },
+    "refunds": {
+      "title": "Cancellation and Refund Policy",
+      "body": "Cancellation is free before preparation begins. Later requests are reviewed. Restaurant or platform cancellations receive a full refund. Full refunds apply to unsuccessful orders with deducted payments and undelivered orders. Missing, damaged or incorrect items qualify for an appropriate refund. Contact support to request a refund. Approved refunds are initiated within 5–7 business days to the original payment method."
+    },
+    "delivery": {
+      "title": "Shipping and Delivery Policy",
+      "body": "Estimated delivery is 30–60 minutes. Charges are displayed before checkout. Availability depends on location. Real-time tracking is available where supported."
+    },
+    "cookies": {
+      "title": "Cookie Policy",
+      "body": "Essential browser storage supports account sessions and ordering. You can manage storage in browser settings."
+    },
+    "grievance": {
+      "title": "Grievance Redressal",
+      "body": "Contact Balram Misra at tomatolive.grievance@gmail.com. Complaints receive reference numbers and acknowledgement within 48 hours. We aim to resolve complaints within 30 days or one month, whichever is earlier."
+    },
+    "faq": {
+      "title": "Frequently Asked Questions",
+      "body": "Ordering depends on your location. View order history for available tracking. Contact support for cancellation or refund requests."
+    },
+    "support": {
+      "title": "Help and Support",
+      "body": "Email tomatolive.help@gmail.com, 9:00 AM – 10:00 PM IST, Monday–Sunday. Include your order reference for order issues."
+    },
+    "deletion": {
+      "title": "Account and Data Deletion",
+      "body": "Email support from your registered email to request deletion or correction. Identity verification may be required. Records required by law may be retained."
+    },
+    "security": {
+      "title": "Payment and Security Policy",
+      "body": "Review the payment amount before paying. Never share passwords, PINs or one-time codes with support. Contact support with your order reference for payment issues."
+    }
+  }
 }

@@ -8,7 +8,7 @@ export function publicPolicyRouter(){
       const required=['effectiveDate','legalName','businessAddress','supportEmail','grievanceContact','privacy','terms','refunds'];
       if(p.approvedForPublication!==true||required.some(k=>typeof p[k]!=='string'||!p[k].trim()))
         return res.status(503).json({error:'Business policies are awaiting publication'});
-      return res.json(Object.fromEntries(required.map(k=>[k,p[k]])));
+      return res.json(p);
     }catch(e){next(e);}
   });
   return r;
