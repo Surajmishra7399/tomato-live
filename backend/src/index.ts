@@ -1,3 +1,4 @@
+import { catalogRouter, engagementRouter } from './catalog-routes.js';
 import express from 'express';
 import cors from 'cors';
 import 'dotenv/config';
@@ -34,6 +35,8 @@ const handleAsync = (handler: (req: express.Request, res: express.Response, next
 app.post('/api/razorpay-webhook',razorpayWebhook(pool));
 app.get('/health',handleAsync(async(_,res)=>{try{await pool.query('SELECT 1');res.json({status:'ok',database:'connected'})}catch{res.status(503).json({status:'degraded',database:'unavailable'})}}));
 app.get('/api/checkout/options',(_req,res)=>res.json({localDemoPayments,paymentProvider:paymentLinksConfigured()}));
+app.use('/api/catalog',catalogRouter(pool));
+app.use('/api/engagement',auth,role('CUSTOMER'),engagementRouter(pool));
 app.use('/api/checkout',auth,role('CUSTOMER'),checkoutRouter(pool,localDemoPayments||paymentLinksConfigured()));
 app.post('/api/auth/register',authLimit,handleAsync(async(req,res)=>{const p=z.object({email:z.string().email(),password:z.string().min(10),role:z.enum(['CUSTOMER','RESTAURANT','RIDER']).default('CUSTOMER')}).safeParse(req.body);if(!p.success)return res.status(400).json({error:'Invalid registration data'});try{const hash=await bcrypt.hash(p.data.password,12);const r=await pool.query('INSERT INTO users(email,password_hash,role) VALUES($1,$2,$3) RETURNING id,email,role',[p.data.email.toLowerCase(),hash,p.data.role]);if(p.data.role==='RIDER')await pool.query('INSERT INTO riders(user_id,capacity) VALUES($1,1)',[r.rows[0].id]);res.status(201).json(r.rows[0])}catch(e){const code=(e as {code?:string})?.code;if(code==='23505')return res.status(409).json({error:'Email already registered'});console.error('Account registration failed',e);return res.status(503).json({error:'Account service is unavailable. Check the database connection and try again.'})}}));
 app.post('/api/auth/login',authLimit,handleAsync(async(req,res)=>{const p=z.object({email:z.string().email(),password:z.string()}).safeParse(req.body);if(!p.success)return res.status(400).json({error:'Invalid login'});const r=await pool.query('SELECT id,email,password_hash,role FROM users WHERE email=$1',[p.data.email]);const u=r.rows[0];if(!u||!await bcrypt.compare(p.data.password,u.password_hash))return res.status(401).json({error:'Invalid credentials'});const user={id:u.id,email:u.email,role:u.role};res.json({token:jwt.sign(user,jwtSecret,{expiresIn:'12h'}),user})}));

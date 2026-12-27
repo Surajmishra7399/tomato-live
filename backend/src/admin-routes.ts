@@ -7,6 +7,32 @@ const wrap=(fn:(req:Request,res:Response)=>Promise<unknown>)=>(req:Request,res:R
 const id=z.string().uuid();
 export function adminRouter(pool:Pool) {
   const router=Router();
+  router.get('/coupons',wrap(async(_req,res)=>{
+    const q=await pool.query('SELECT * FROM checkout_coupons ORDER BY code');return res.json(q.rows);
+  }));
+  router.put('/coupons/:code',wrap(async(req,res)=>{
+    const code=String(req.params.code).toUpperCase();
+    const p=z.object({percent:z.number().min(1).max(100),minimum:z.number().min(0).max(100000),
+      active:z.boolean(),expiresAt:z.string().datetime().nullable()}).safeParse(req.body);
+    if(!/^[A-Z0-9_-]{3,40}$/.test(code)||!p.success)return res.status(400).json({error:'Invalid coupon'});
+    const v=p.data;
+    const q=await pool.query(`INSERT INTO checkout_coupons(code,discount_bps,minimum_cents,active,expires_at)
+      VALUES($1,$2,$3,$4,$5) ON CONFLICT(code) DO UPDATE SET discount_bps=EXCLUDED.discount_bps,
+      minimum_cents=EXCLUDED.minimum_cents,active=EXCLUDED.active,expires_at=EXCLUDED.expires_at RETURNING *`,
+      [code,Math.round(v.percent*100),Math.round(v.minimum*100),v.active,v.expiresAt]);
+    return res.json(q.rows[0]);
+  }));
+  router.get('/support',wrap(async(_req,res)=>{
+    const q=await pool.query('SELECT id,order_id,message,status,reply,created_at FROM support_tickets ORDER BY created_at DESC LIMIT 100');
+    return res.json(q.rows);
+  }));
+  router.patch('/support/:id',wrap(async(req,res)=>{
+    const p=z.object({reply:z.string().trim().min(1).max(2000),status:z.enum(['OPEN','RESOLVED'])}).safeParse(req.body);
+    if(!id.safeParse(req.params.id).success||!p.success)return res.status(400).json({error:'Invalid support reply'});
+    const q=await pool.query('UPDATE support_tickets SET reply=$2,status=$3 WHERE id=$1 RETURNING id',
+      [req.params.id,p.data.reply,p.data.status]);
+    return q.rowCount?res.json(q.rows[0]):res.status(404).json({error:'Ticket not found'});
+  }));
   router.get('/refunds',wrap(async(_req,res)=>{
     const r=await pool.query('SELECT * FROM refund_requests ORDER BY created_at DESC LIMIT 100');return res.json(r.rows);
   }));

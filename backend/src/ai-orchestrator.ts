@@ -81,7 +81,7 @@ export async function orchestrate(pool:Pool,actor:Actor,question:string,orderId?
             const evidence=await orderEvidence(pool,id,actor);
             if (!evidence) result={error:'Order not found'};
             else if (name==='getOrderPaymentStatus') result={status:evidence.payment_status||'UNCONFIRMED'};
-            else if (name==='getRiderLocation') result={fresh:evidence.location_fresh,latitude:evidence.rider_latitude,longitude:evidence.rider_longitude,lastSeen:evidence.last_seen_at};
+            else if (name==='getRiderLocation') result={fresh:evidence.location_fresh,lastSeen:evidence.last_seen_at};
             else if (name==='getEstimatedArrival') result=evidence.eta;
             else if (name==='getDelayReason') result={status:evidence.status,delay:evidence.delay,estimate:evidence.eta};
             else if (name==='getRestaurantPreparationStatus') result={status:evidence.status,events:evidence.events,preparation:evidence.preparation};

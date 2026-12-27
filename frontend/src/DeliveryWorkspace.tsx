@@ -1,3 +1,4 @@
+import { OrderEngagement, SupportTickets } from './RestaurantExplorer';
 import React from 'react';
 import { demoFoods } from './demoCatalog';
 import { AIWorkspace } from './AIWorkspace';
@@ -36,7 +37,7 @@ export function CheckoutLocation({value,onChange,api}:{value:{latitude:number;lo
   </div>;
 }
 
-export function CustomerTracking({api,orders,onRefresh}:{api:Api;orders:any[];onRefresh?:()=>void}) {
+export function CustomerTracking({api,orders,onRefresh,onReorder}:{api:Api;orders:any[];onRefresh?:()=>void;onReorder:(items:any[])=>void}) {
   const [selected,setSelected]=React.useState('');
   const [error,setError]=React.useState('');
   const current=orders.find(o=>o.id===selected);
@@ -47,6 +48,8 @@ export function CustomerTracking({api,orders,onRefresh}:{api:Api;orders:any[];on
       {current&&<><p>Delivery: {current.delivery_address||'Address not recorded'}</p>
         <p>Receipt · Subtotal ₹{Number(current.subtotal||0).toFixed(2)} · Delivery ₹{Number(current.delivery_fee||0).toFixed(2)} · Tax ₹{Number(current.tax||0).toFixed(2)} · Discount ₹{Number(current.discount||0).toFixed(2)}</p>
         <b>Total ₹{Number(current.total).toFixed(2)}</b>
+        <OrderEngagement api={api} id={current.id} status={current.status} onReorder={onReorder}/>
+        <SupportTickets api={api} orderId={current.id}/>
         {current.refund_status&&<p>Refund: {current.refund_status.replaceAll('_',' ').toLowerCase()}</p>}
         {current.status==='PLACED'&&<button className="outline" onClick={()=>{
           if(!window.confirm('Cancel this order?'))return;

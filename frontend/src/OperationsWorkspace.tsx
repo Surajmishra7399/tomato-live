@@ -1,3 +1,4 @@
+import { OperationsTools } from './OperationsTools';
 import React from 'react';
 import { ForecastPanel, OrderPrediction } from './PredictionPanels';
 import { LiveMap } from './LiveMap';
@@ -22,8 +23,9 @@ export function OperationsWorkspace({api}:{api:Api}) {
   }
   return <section className="workflow">
     <div className="eyebrow">OPERATIONS CONTROL CENTER</div><h2>Platform management</h2>
-    <div className="workflow-actions">{['Overview','Orders','Riders','Restaurants','Customers','Refunds'].map(t=><button key={t} className={tab===t?'primary':'outline'} onClick={()=>setTab(t)}>{t}</button>)}</div>
+    <div className="workflow-actions">{['Overview','Orders','Riders','Restaurants','Customers','Refunds','Coupons','Support'].map(t=><button key={t} className={tab===t?'primary':'outline'} onClick={()=>setTab(t)}>{t}</button>)}</div>
     {tab==='Refunds'&&<RefundWorkspace api={api}/>}
+    {(tab==='Coupons'||tab==='Support')&&<OperationsTools key={tab} api={api} kind={tab}/>}
     {error&&<p className="workflow-error" role="status">{error}</p>}
     {!data?<p>Loading operations…</p>:<>
       {tab==='Overview'&&<><div className="stats">

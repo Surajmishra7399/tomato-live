@@ -71,3 +71,11 @@ The checks use temporary PostgreSQL schemas and a separate Redis queue, and remo
 ## Deployment
 
 `vercel.json` builds the static frontend. The API and dispatch worker need a long-running Node host with PostgreSQL and Redis. Configure the frontend API origin with `VITE_API_URL`. No deployment is performed by the local development command.
+
+## Customer discovery and engagement
+
+Connected kitchens appear in Restaurant Explorer with menus and verified reviews. Customers can save restaurants, reorder available dishes, review delivered orders, and submit support requests. Operations can manage coupons and resolve support tickets. Apply migration 008_customer_engagement.sql to existing databases.
+
+## AI gateway
+
+The Neon adapter can use the existing NEON_AI_GATEWAY_BASE_URL and NEON_AI_GATEWAY_TOKEN with NEON_AI_ENABLED=true and optional AI_MODEL (default gpt-oss-20b). Enable it only after the Neon account is eligible and billing is configured. The production test returned HTTP 403 because the current plan does not enable inference. Alternatively configure AI_PROVIDER, AI_MODEL and AI_API_KEY for a supported provider. Model evaluation uses recorded operational history; insufficient history is reported as such. Keep credentials server-side.

@@ -113,6 +113,11 @@ try {
   const outside=await fetch(base+'/api/checkout/quote',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+customer},
     body:JSON.stringify({restaurantId:kitchen.id,items:[{menuItemId:dish.id,quantity:1}],latitude:28.6,longitude:77.2})});
   assert.equal(outside.status,409);
+  assert.ok((await call('/api/catalog/restaurants')).some((r:any)=>r.id===kitchen.id));
+  assert.equal((await call('/api/catalog/restaurants/'+kitchen.id)).menu[0].id,dish.id);
+  const favorite=await fetch(base+'/api/engagement/favorites/'+kitchen.id,{method:'PUT',headers:{Authorization:'Bearer '+customer}});
+  assert.equal(favorite.status,200);
+  assert.equal((await call('/api/engagement/favorites',undefined,customer))[0].id,kitchen.id);
   assert.equal((await call('/api/ai/search',{query:'biryani under ₹300',...location})).items[0].id,dish.id);
   await call('/api/riders/me/availability',{online:true,...location},rider);
   const order=await call('/api/orders',{restaurantId:kitchen.id,items:[{menuItemId:dish.id,quantity:1}],...location},customer,{'Idempotency-Key':suffix});
@@ -134,6 +139,11 @@ try {
   await call('/api/riders/'+offer.riderId+'/offers/'+offer.offer_id+'/accept',{},rider);
   await call('/api/orders/'+order.id+'/status',{status:'PICKED_UP'},rider);
   await call('/api/orders/'+order.id+'/status',{status:'DELIVERED'},rider);
+  assert.equal((await call('/api/engagement/reviews',{orderId:order.id,rating:5,comment:'Good meal'},customer)).saved,true);
+  assert.equal((await call('/api/catalog/restaurants/'+kitchen.id)).reviews[0].rating,5);
+  assert.equal((await call('/api/engagement/orders/'+order.id+'/reorder',undefined,customer))[0].id,dish.id);
+  assert.ok((await call('/api/engagement/support',{orderId:order.id,message:'Please send my receipt'},customer)).id);
+  assert.equal((await call('/api/engagement/support',undefined,customer)).length,1);
   assert.equal((await call('/api/orders/'+order.id+'/delivery',undefined,customer)).status,'DELIVERED');
   assert.equal((await call('/api/riders/me/history',undefined,rider)).deliveries[0].id,order.id);
   const stream=await fetch(base+'/api/orders/'+order.id+'/track',{headers:{Authorization:'Bearer '+customer}});
@@ -146,6 +156,7 @@ try {
   await db.query("INSERT INTO users(email,password_hash,role) SELECT $1,password_hash,'ADMIN' FROM users WHERE email=$2",
     [adminEmail,'customer-'+suffix+'@example.test']);
   const admin=(await call('/api/auth/login',{email:adminEmail,password:'local-test-password'})).token;
+  assert.equal((await call('/api/admin/support',undefined,admin)).length,1);
   assert.equal((await call('/api/admin/overview',undefined,admin)).summary.completed_orders,1);
   assert.ok((await call('/api/ai/admin/operations-insights',undefined,admin)).zones.length);
   assert.ok(Array.isArray((await call('/api/ai/admin/demand-forecast',undefined,admin)).forecast));
