@@ -22,6 +22,10 @@ export async function quoteCheckout(db:Pool|PoolClient,input:z.infer<typeof chec
   const sample=testMode&&input.restaurantId===sampleKitchenId&&r&&!r.owner_id;
   if(testMode&&!sample)throw new CheckoutError('Test checkout is available only for the sample kitchen');
   if(!r||(!r.owner_id&&!sample)||!r.is_open||!r.within_hours)throw new CheckoutError('Restaurant is currently unavailable');
+  if(!sample){
+    const approval=await db.query("SELECT 1 FROM partner_approvals WHERE user_id=$1 AND status='APPROVED'",[r.owner_id]);
+    if(!approval.rowCount)throw new CheckoutError('Restaurant is currently unavailable');
+  }
   const distance=distanceKm(r.latitude,r.longitude,input.latitude,input.longitude);
   const radius=sample?Math.max(25,Number(r.service_radius_km)):Number(r.service_radius_km);
   if(distance==null||distance>radius)throw new CheckoutError('Delivery address is outside the restaurant service area');

@@ -1,4 +1,4 @@
-import { OperationsTools } from './OperationsTools';
+import { OperationsTools, LaunchReadiness } from './OperationsTools';
 import React from 'react';
 import { ForecastPanel, OrderPrediction } from './PredictionPanels';
 import { LiveMap } from './LiveMap';
@@ -23,12 +23,12 @@ export function OperationsWorkspace({api}:{api:Api}) {
   }
   return <section className="workflow">
     <div className="eyebrow">OPERATIONS CONTROL CENTER</div><h2>Platform management</h2>
-    <div className="workflow-actions">{['Overview','Orders','Riders','Restaurants','Customers','Refunds','Coupons','Support'].map(t=><button key={t} className={tab===t?'primary':'outline'} onClick={()=>setTab(t)}>{t}</button>)}</div>
+    <div className="workflow-actions">{['Overview','Orders','Riders','Restaurants','Customers','Refunds','Coupons','Support','Partners','Audit'].map(t=><button key={t} className={tab===t?'primary':'outline'} onClick={()=>setTab(t)}>{t}</button>)}</div>
     {tab==='Refunds'&&<RefundWorkspace api={api}/>}
-    {(tab==='Coupons'||tab==='Support')&&<OperationsTools key={tab} api={api} kind={tab}/>}
+    {(tab==='Coupons'||tab==='Support'||tab==='Partners'||tab==='Audit')&&<OperationsTools key={tab} api={api} kind={tab}/>}
     {error&&<p className="workflow-error" role="status">{error}</p>}
     {!data?<p>Loading operations…</p>:<>
-      {tab==='Overview'&&<><div className="stats">
+      {tab==='Overview'&&<><LaunchReadiness api={api}/><div className="stats">
         {[[data.summary.total_orders,'TOTAL ORDERS'],[data.summary.active_orders,'ACTIVE'],[data.summary.completed_orders,'DELIVERED'],
           [data.summary.cancelled_orders,'CANCELLED'],['₹'+(Number(data.summary.revenue_cents)/100).toFixed(2),'DELIVERED SALES'],
           [data.summary.online_riders,'ONLINE RIDERS'],[data.summary.offline_riders,'OFFLINE RIDERS'],[data.summary.open_restaurants,'OPEN KITCHENS'],

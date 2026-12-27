@@ -1,10 +1,10 @@
 import React from 'react';
 type Api=(path:string,options?:RequestInit)=>Promise<any>;
-export function OperationsTools({api,kind}:{api:Api;kind:'Coupons'|'Support'}){
+export function OperationsTools({api,kind}:{api:Api;kind:'Coupons'|'Support'|'Partners'|'Audit'}){
   const [rows,setRows]=React.useState<any[]>([]),[error,setError]=React.useState('');
   const [code,setCode]=React.useState(''),[percent,setPercent]=React.useState('10'),[minimum,setMinimum]=React.useState('0');
   const [reply,setReply]=React.useState<Record<string,string>>({});
-  const refresh=React.useCallback(async()=>{setRows(await api('/api/admin/'+(kind==='Coupons'?'coupons':'support')));},[api,kind]);
+  const refresh=React.useCallback(async()=>{setRows(await api('/api/admin/'+(kind.toLowerCase())));},[api,kind]);
   React.useEffect(()=>{void refresh().catch(e=>setError(e.message));},[refresh]);
   async function saveCoupon(e:React.FormEvent){e.preventDefault();setError('');
     try{await api('/api/admin/coupons/'+encodeURIComponent(code.toUpperCase()),{method:'PUT',
@@ -15,6 +15,20 @@ export function OperationsTools({api,kind}:{api:Api;kind:'Coupons'|'Support'}){
     catch(e){setError(e instanceof Error?e.message:'Update failed');}}
   async function answer(id:string){try{await api('/api/admin/support/'+id,{method:'PATCH',body:JSON.stringify({reply:reply[id],status:'RESOLVED'})});await refresh();}
     catch(e){setError(e instanceof Error?e.message:'Reply failed');}}
+  async function reviewPartner(id:string,status:string){
+    if(!reply[id]||reply[id].trim().length<3){setError('Enter a review reason.');return;}
+    try{await api('/api/admin/partners/'+id,{method:'PATCH',body:JSON.stringify({status,reason:reply[id]})});setError('');await refresh();}
+    catch(e){setError(e instanceof Error?e.message:'Review failed');}
+  }
+  if(kind==='Partners')return <section className="workflow-card"><h3>Partner approvals</h3>
+    <p>Verify identity and business documents through your secure offline process before approving.</p>
+    {error&&<p role="status">{error}</p>}{rows.length?rows.map(r=><article className="workflow-card" key={r.id}>
+      <b>{r.email} · {r.role} · {r.status}</b><p>{r.reason}</p>
+      <label>Review reason<input value={reply[r.id]||''} maxLength={500} onChange={e=>setReply({...reply,[r.id]:e.target.value})}/></label>
+      <div className="workflow-actions">{['APPROVED','REJECTED','PENDING'].map(s=><button className="outline" key={s} onClick={()=>void reviewPartner(r.id,s)}>{s}</button>)}</div>
+    </article>):<p>No partner registrations yet.</p>}</section>;
+  if(kind==='Audit')return <section className="workflow-card"><h3>Audit events</h3>
+    {error&&<p role="status">{error}</p>}{rows.map((r,i)=><p key={i}>{r.action} · {r.subject_id} · {new Date(r.created_at).toLocaleString()}</p>)}</section>;
   return <section className="workflow-card"><h3>{kind}</h3>{error&&<p role="status">{error}</p>}
     {kind==='Coupons'?<><form className="workflow-form" onSubmit={e=>void saveCoupon(e)}>
       <label>Code<input required pattern="[A-Za-z0-9_-]{3,40}" value={code} onChange={e=>setCode(e.target.value.toUpperCase())}/></label>
@@ -27,5 +41,23 @@ export function OperationsTools({api,kind}:{api:Api;kind:'Coupons'|'Support'}){
         {t.status==='OPEN'&&<form className="workflow-form" onSubmit={e=>{e.preventDefault();void answer(t.id);}}>
           <label>Reply<input required maxLength={2000} value={reply[t.id]||''} onChange={e=>setReply({...reply,[t.id]:e.target.value})}/></label>
           <button className="primary">Reply and resolve</button></form>}</article>):<p>No support requests.</p>}
+  </section>;
+}
+
+export function LaunchReadiness({api}:{api:Api}){
+  const [data,setData]=React.useState<any>(null),[error,setError]=React.useState('');
+  const refresh=React.useCallback(()=>{void api('/api/admin/launch-readiness').then(setData).catch(e=>setError(e.message));},[api]);
+  React.useEffect(refresh,[refresh]);
+  const checks=data?[
+    ['Database reachable',data.database],['Redis reachable',data.redisAvailable],
+    ['Continuous worker heartbeat',data.workerHeartbeat],['Payment keys configured',data.paymentKeysConfigured],
+    ['Webhook secret configured',data.webhookConfigured],['Email provider configured',data.emailConfigured],
+    ['Approved open kitchen',data.open_kitchens>0],['Approved rider',data.approved_riders>0]
+  ]:[];
+  return <section className="workflow-card"><h3>Launch readiness</h3>
+    <button className="outline" onClick={refresh}>Refresh checks</button>
+    {error&&<p role="status">{error}</p>}{!data?<p>Loading checks…</p>:checks.map(([label,ok])=><div className="order-row" key={String(label)}>
+      <span>{label}</span><b>{ok?'Configured':'Pending'}</b></div>)}
+    <p>Configuration checks do not replace a real payment and delivery test.</p>
   </section>;
 }

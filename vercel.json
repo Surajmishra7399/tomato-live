@@ -4,6 +4,8 @@
   "outputDirectory": "frontend/dist",
   "installCommand": "npm install",
   "rewrites": [
+    { "source": "/api/account/:path*", "destination": "/api/app?path=account/:path*" },
+    { "source": "/api/partners/:path*", "destination": "/api/app?path=partners/:path*" },
     { "source": "/api/catalog/:path*", "destination": "/api/app?path=catalog/:path*" },
     { "source": "/api/engagement/:path*", "destination": "/api/app?path=engagement/:path*" },
     { "source": "/api/ai/:path*", "destination": "/api/app?path=ai/:path*" },

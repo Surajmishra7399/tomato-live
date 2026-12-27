@@ -12,7 +12,7 @@ export function catalogRouter(pool:Pool){
       round(avg(v.rating),1) AS rating,count(DISTINCT v.order_id)::int AS review_count
       FROM restaurants r JOIN menu_items m ON m.restaurant_id=r.id AND m.available
       LEFT JOIN restaurant_reviews v ON v.restaurant_id=r.id
-      WHERE r.owner_id IS NOT NULL AND r.is_open GROUP BY r.id ORDER BY r.name`);
+      WHERE r.owner_id IN (SELECT user_id FROM partner_approvals WHERE status='APPROVED') AND r.is_open GROUP BY r.id ORDER BY r.name`);
     return res.json(q.rows);
   }));
   r.get('/restaurants/:id',wrap(async(req,res)=>{
@@ -20,7 +20,7 @@ export function catalogRouter(pool:Pool){
     const q=await pool.query(`SELECT r.id,r.name,r.street_address,r.image_url,r.opens_at,r.closes_at,r.service_radius_km,
       r.delivery_fee_cents,round(avg(v.rating),1) AS rating,count(v.order_id)::int AS review_count
       FROM restaurants r LEFT JOIN restaurant_reviews v ON v.restaurant_id=r.id
-      WHERE r.id=$1 AND r.owner_id IS NOT NULL AND r.is_open GROUP BY r.id`,[req.params.id]);
+      WHERE r.id=$1 AND r.owner_id IN (SELECT user_id FROM partner_approvals WHERE status='APPROVED') AND r.is_open GROUP BY r.id`,[req.params.id]);
     if(!q.rowCount)return res.status(404).json({error:'Restaurant unavailable'});
     const [menu,reviews]=await Promise.all([
       pool.query(`SELECT m.id,m.restaurant_id,r.name AS restaurant,m.name,m.image_url,m.price_cents/100.0 AS price,

@@ -156,3 +156,22 @@ CREATE TABLE IF NOT EXISTS support_tickets (
  reply text, created_at timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE restaurants ADD COLUMN IF NOT EXISTS image_url text;
+CREATE TABLE IF NOT EXISTS partner_approvals (
+ user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+ status text NOT NULL CHECK(status IN ('APPROVED','REJECTED','PENDING')),
+ reviewed_by uuid REFERENCES users(id), reviewed_at timestamptz,
+ reason text NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS audit_events (
+ id bigserial PRIMARY KEY, actor_id uuid REFERENCES users(id) ON DELETE SET NULL,
+ action text NOT NULL, subject_id uuid, details jsonb NOT NULL DEFAULT '{}',
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS audit_events_created_idx ON audit_events(created_at DESC);
+CREATE TABLE IF NOT EXISTS auth_tokens (
+ token_hash text PRIMARY KEY, user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ purpose text NOT NULL CHECK(purpose IN ('VERIFY','RESET')), expires_at timestamptz NOT NULL
+);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at timestamptz;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version integer NOT NULL DEFAULT 0;
+CREATE INDEX IF NOT EXISTS auth_tokens_expiry_idx ON auth_tokens(expires_at);

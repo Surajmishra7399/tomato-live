@@ -1,3 +1,6 @@
+import { Redis } from 'ioredis';
+import { redisConnection } from './dispatch-queue.js';
+import { paymentLinksConfigured } from './payment-links.js';
 import { Router, type Request, type Response, type NextFunction } from 'express';
 import type { Pool } from 'pg';
 import { z } from 'zod';
@@ -7,6 +10,51 @@ const wrap=(fn:(req:Request,res:Response)=>Promise<unknown>)=>(req:Request,res:R
 const id=z.string().uuid();
 export function adminRouter(pool:Pool) {
   const router=Router();
+  router.get('/launch-readiness',wrap(async(_req,res)=>{
+    const counts=await pool.query(`SELECT
+      (SELECT count(*)::int FROM partner_approvals WHERE status='APPROVED') AS approved_partners,
+      (SELECT count(*)::int FROM restaurants r JOIN partner_approvals a ON a.user_id=r.owner_id
+        WHERE r.is_open AND a.status='APPROVED') AS open_kitchens,
+      (SELECT count(*)::int FROM riders r JOIN partner_approvals a ON a.user_id=r.user_id
+        WHERE a.status='APPROVED') AS approved_riders,
+      (SELECT count(*)::int FROM orders WHERE status='DELIVERED') AS delivered`);
+    const redis=new Redis({...redisConnection(),lazyConnect:true,enableOfflineQueue:false});
+    let redisAvailable=false,workerHeartbeat=false;
+    try{
+      await redis.connect();redisAvailable=(await redis.ping())==='PONG';
+      workerHeartbeat=Boolean(await redis.get('tomato:dispatch:heartbeat'));
+    }catch{}finally{redis.disconnect();}
+    return res.json({database:true,redisAvailable,workerHeartbeat,...counts.rows[0],
+      paymentKeysConfigured:paymentLinksConfigured(),webhookConfigured:Boolean(process.env.RAZORPAY_WEBHOOK_SECRET),
+      emailConfigured:Boolean(process.env.RESEND_API_KEY&&process.env.AUTH_EMAIL_FROM)});
+  }));
+  router.get('/partners',wrap(async(_req,res)=>{
+    const q=await pool.query(`SELECT u.id,u.email,u.role,u.created_at,coalesce(a.status,'PENDING') AS status,a.reason
+      FROM users u LEFT JOIN partner_approvals a ON a.user_id=u.id
+      WHERE u.role IN ('RESTAURANT','RIDER') ORDER BY u.created_at DESC LIMIT 500`);
+    return res.json(q.rows);
+  }));
+  router.patch('/partners/:id',wrap(async(req,res)=>{
+    const p=z.object({status:z.enum(['APPROVED','REJECTED','PENDING']),reason:z.string().trim().min(3).max(500)}).safeParse(req.body);
+    if(!id.safeParse(req.params.id).success||!p.success)return res.status(400).json({error:'Invalid approval'});
+    const client=await pool.connect();
+    try{
+      await client.query('BEGIN');
+      const q=await client.query(`INSERT INTO partner_approvals(user_id,status,reviewed_by,reviewed_at,reason)
+        SELECT id,$2,$3,now(),$4 FROM users WHERE id=$1 AND role IN ('RESTAURANT','RIDER')
+        ON CONFLICT(user_id) DO UPDATE SET status=EXCLUDED.status,reviewed_by=EXCLUDED.reviewed_by,
+        reviewed_at=now(),reason=EXCLUDED.reason RETURNING user_id,status`,
+        [req.params.id,p.data.status,(req as any).user.id,p.data.reason]);
+      if(!q.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Partner not found'});}
+      await client.query('INSERT INTO audit_events(actor_id,action,subject_id,details) VALUES($1,$2,$3,$4)',
+        [(req as any).user.id,'PARTNER_REVIEW',req.params.id,JSON.stringify(p.data)]);
+      await client.query('COMMIT');return res.json(q.rows[0]);
+    }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
+  }));
+  router.get('/audit',wrap(async(_req,res)=>{
+    const q=await pool.query('SELECT action,subject_id,details,created_at FROM audit_events ORDER BY id DESC LIMIT 100');
+    return res.json(q.rows);
+  }));
   router.get('/coupons',wrap(async(_req,res)=>{
     const q=await pool.query('SELECT * FROM checkout_coupons ORDER BY code');return res.json(q.rows);
   }));

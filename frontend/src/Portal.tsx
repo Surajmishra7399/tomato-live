@@ -27,13 +27,22 @@ const venues = [
 const venuePhotos = ['manohar', 'sagar', 'bapu', 'shahnama', 'mango', 'coriander'];
 
 export function Portal({view, user, orders, analytics, busy, onSignIn, onRefresh, api}: Props) {
+  const [partner,setPartner]=React.useState<any>(null);
   const requiredRole = view === 'restaurant' ? 'RESTAURANT' : view === 'rider' ? 'RIDER' : 'ADMIN';
   const authorized = user?.role === requiredRole;
+  React.useEffect(()=>{
+    if(authorized&&requiredRole!=='ADMIN')void api('/api/partners/status').then(setPartner).catch(()=>setPartner({status:'UNAVAILABLE'}));
+    else setPartner(null);
+  },[authorized,requiredRole,api]);
   const title = view === 'restaurant' ? 'Restaurant workspace' : view === 'rider' ? 'Rider workspace' : 'Operations workspace';
   const description = view === 'restaurant' ? 'Manage incoming orders for your kitchen.' : view === 'rider' ? 'See delivery offers assigned to your rider account.' : 'View order activity across the platform.';
   return <div className="portal-page">
     <div className="portal-heading"><div className="eyebrow">TOMATO LIVE</div><h1>{title}<em>.</em></h1><p>{description}</p></div>
 
+    {authorized&&requiredRole!=='ADMIN'&&partner?.status!=='APPROVED'?<section className="workflow-card">
+      <h2>Partner approval</h2><p>Status · {partner?.status||'Checking'}</p>
+      <p>{partner?.reason||'Platform operations must verify your account before workspace access.'}</p>
+    </section>:<>
     {authorized&&<AIWorkspace api={api} role={requiredRole}/>}
     {authorized && view==='rider' ? <RiderWorkspace api={api}/> :
       authorized && view==='restaurant' ? <RestaurantWorkspace api={api}/> :
@@ -47,6 +56,7 @@ export function Portal({view, user, orders, analytics, busy, onSignIn, onRefresh
         : orders.length ? <div>{orders.map(o => <div className="order-row" key={o.id || o.offer_id}><span>{o.id || o.order_id}</span><b>{o.status || 'DELIVERY OFFER'}</b></div>)}</div>
         : <div className="portal-empty"><p>{view === 'rider' ? 'No delivery offers right now.' : 'No incoming kitchen orders right now.'}</p></div>}
     </section>}
+    </>}
     {view === 'restaurant' && <section className="directory"><div className="eyebrow">BHOPAL DINING GUIDE</div><h2>Explore local <em>restaurants.</em></h2><p>Explore restaurant websites for menus and details. These listings are independent of Tomato Live ordering.</p>
       <div className="venue-grid">{venues.map((venue, i) => <article className="venue-card" key={venue.name}>
         <div className="venue-photo"><img src={`/venues/${venuePhotos[i]}.jpg`} alt="" loading="lazy"/><span>Illustrative photo</span></div>

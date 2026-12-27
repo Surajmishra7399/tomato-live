@@ -34,7 +34,7 @@ export async function dispatchOrder(pool: Pool, orderId: string) {
         12742000 * asin(sqrt(least(1.0,greatest(0.0,
           power(sin(radians(r.latitude-$1)/2),2) + cos(radians($1))*cos(radians(r.latitude))*power(sin(radians(r.longitude-$2)/2),2)
         )))) AS distance
-        FROM riders r WHERE r.is_online AND r.latitude IS NOT NULL AND r.longitude IS NOT NULL
+        FROM riders r WHERE r.user_id IN (SELECT user_id FROM partner_approvals WHERE status='APPROVED') AND r.is_online AND r.latitude IS NOT NULL AND r.longitude IS NOT NULL
           AND r.last_seen_at>now()-interval '60 seconds'
           AND r.latitude BETWEEN $1-($3/111000.0) AND $1+($3/111000.0)
           AND NOT (r.id=ANY($4::uuid[]))

@@ -82,6 +82,7 @@ try {
     return (await call('/api/auth/login',{email,password})).token as string;
   }
   const restaurant=await account('RESTAURANT'),rider=await account('RIDER'),customer=await account('CUSTOMER');
+  await db.query("INSERT INTO partner_approvals(user_id,status) SELECT id,'APPROVED' FROM users WHERE role IN ('RESTAURANT','RIDER')");
   const location={latitude:23.26,longitude:77.41};
   const sampleId='8e50a3f0-2500-4000-8000-000000000001';
   await db.query("INSERT INTO restaurants(id,name,latitude,longitude,is_open) VALUES($1,'Sample',23.26,77.41,true)",[sampleId]);

@@ -10,11 +10,12 @@ export const foodFilters=z.object({
 export type FoodFilters=z.infer<typeof foodFilters>;
 export async function searchFood(pool:Pool,f:FoodFilters,userId?:string) {
   const result=await pool.query(`SELECT m.id,m.restaurant_id,m.name,m.image_url,m.price_cents/100.0 AS price,
-    m.category,m.vegetarian,m.spicy,r.name AS restaurant,(r.owner_id IS NOT NULL OR $9::boolean) AS orderable,coalesce(s.sold,0) AS sold
+    m.category,m.vegetarian,m.spicy,r.name AS restaurant,(r.owner_id IS NOT NULL) AS orderable,coalesce(s.sold,0) AS sold
     FROM menu_items m JOIN restaurants r ON r.id=m.restaurant_id
     LEFT JOIN LATERAL (SELECT sum(i.quantity) AS sold FROM order_items i JOIN orders o ON o.id=i.order_id
       WHERE i.menu_item_id=m.id AND o.status='DELIVERED') s ON true
-    WHERE m.available AND r.is_open AND ($1::text IS NULL OR m.name ILIKE '%'||$1||'%' OR r.name ILIKE '%'||$1||'%' OR m.category ILIKE '%'||$1||'%')
+    WHERE m.available AND r.is_open AND (r.owner_id IN (SELECT user_id FROM partner_approvals WHERE status='APPROVED')
+      OR (r.id='8e50a3f0-2500-4000-8000-000000000001' AND r.owner_id IS NULL)) AND ($1::text IS NULL OR m.name ILIKE '%'||$1||'%' OR r.name ILIKE '%'||$1||'%' OR m.category ILIKE '%'||$1||'%')
       AND ($2::text IS NULL OR lower(m.category)=lower($2))
       AND ($3::boolean IS NULL OR m.vegetarian=$3) AND ($4::boolean IS NULL OR m.spicy=$4)
       AND ($5::numeric IS NULL OR m.price_cents<=$5*100)
@@ -25,7 +26,7 @@ export async function searchFood(pool:Pool,f:FoodFilters,userId?:string) {
       (SELECT coalesce(sum(i.quantity),0) FROM order_items i JOIN orders o ON o.id=i.order_id
         WHERE o.customer_id=$8::uuid AND o.status='DELIVERED' AND i.menu_item_id=m.id) DESC,
       coalesce(s.sold,0) DESC,m.name LIMIT 30`,
-    [f.term||null,f.category||null,f.vegetarian??null,f.spicy??null,f.maxPrice??null,f.latitude??null,f.longitude??null,userId||null,!process.env.VERCEL]);
+    [f.term||null,f.category||null,f.vegetarian??null,f.spicy??null,f.maxPrice??null,f.latitude??null,f.longitude??null,userId||null]);
   return result.rows;
 }
 export function interpretFoodQuery(text:string):FoodFilters {

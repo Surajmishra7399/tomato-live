@@ -29,6 +29,7 @@ try {
     const id=(await db.query('INSERT INTO riders(user_id,is_online,latitude,longitude,last_seen_at) VALUES($1,true,23.26,$2,now()) RETURNING id',[userId,longitude])).rows[0].id as string;
     riders.push({id,userId});
   }
+  await db.query("INSERT INTO partner_approvals(user_id,status) SELECT id,'APPROVED' FROM users WHERE role IN ('RESTAURANT','RIDER')");
   const orders:string[]=[];
   for (let i=0;i<3;i++) {
     orders.push((await db.query(`INSERT INTO orders(customer_id,restaurant_id,status,idempotency_key,customer_latitude,customer_longitude)
