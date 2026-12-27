@@ -1,3 +1,4 @@
+import { publicPolicyRouter } from './public-policies.js';
 import { accountRouter, distributedAuthLimit, emailConfigured, sendAccountLink } from './account-security.js';
 import { catalogRouter, engagementRouter } from './catalog-routes.js';
 import express from 'express';
@@ -55,6 +56,7 @@ app.get('/api/partners/status',auth,role('RESTAURANT','RIDER'),handleAsync(async
   const q=await pool.query('SELECT status,reason FROM partner_approvals WHERE user_id=$1',[(req as any).user.id]);
   return res.json(q.rows[0]||{status:'PENDING',reason:''});
 }));
+app.use('/api/public',publicPolicyRouter());
 app.use('/api/catalog',catalogRouter(pool));
 app.use('/api/engagement',auth,role('CUSTOMER'),engagementRouter(pool));
 app.use('/api/checkout',auth,role('CUSTOMER'),checkoutRouter(pool,localDemoPayments||paymentLinksConfigured()));

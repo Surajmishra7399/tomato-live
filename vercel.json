@@ -3,7 +3,9 @@
   "buildCommand": "npm run build -w frontend",
   "outputDirectory": "frontend/dist",
   "installCommand": "npm install",
+  "functions": { "api/app.ts": { "includeFiles": "config/policies.json" } },
   "rewrites": [
+    { "source": "/api/public/:path*", "destination": "/api/app?path=public/:path*" },
     { "source": "/api/account/:path*", "destination": "/api/app?path=account/:path*" },
     { "source": "/api/partners/:path*", "destination": "/api/app?path=partners/:path*" },
     { "source": "/api/catalog/:path*", "destination": "/api/app?path=catalog/:path*" },

@@ -1,0 +1,13 @@
+.git
+.env
+.env.*
+**/.env
+**/.env.*
+.vercel
+.local-postgres
+node_modules
+**/node_modules
+**/dist
+ml/data
+ml/models
+*.log

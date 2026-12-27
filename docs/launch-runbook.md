@@ -17,3 +17,15 @@
 - Review Operations → Audit and Support regularly. Add a documented incident and rollback process.
 - Run independent security testing, including access control and account recovery. Require strong administrator credentials and arrange MFA before broad public access.
 - Enable AI only after a provider is available. Train and evaluate models on sufficient real completed orders. Never present synthetic metrics as real results.
+
+## Worker container
+
+Dockerfile.worker builds the standalone dispatch consumer. Deploy it as a private background service on a continuously running host. Set DATABASE_URL and REDIS_URL in that service's secret environment. Do not publish credentials or bake them into the image. Railway users can select railway.worker.json as the config file. Check Operations → Overview for a fresh heartbeat. No external hosting plan is provisioned by these files.
+
+## Business policy publication
+
+config/policies.json contains draft copy. Have the business owner and qualified adviser review it, fill in the legal name, address, support and grievance contacts, effective date and actual terms, then set approvedForPublication to true. The public policy endpoint returns 503 until every required field is populated and approved. Deploy after review. The drafts do not establish legal compliance.
+
+## Security audit
+
+Run npm audit --omit=dev and the integration tests before release. Arrange a separate independent penetration test and review the results before public launch. The dependency audit and in-house code checks do not replace an independent assessment.
