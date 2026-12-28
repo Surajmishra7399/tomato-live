@@ -105,3 +105,14 @@ nav a:hover,nav a.nav-active{background:#fff2ed;color:var(--tomato)}
 .restaurant-steps{margin:32px 0}
 .restaurant-steps h2{font-size:30px;letter-spacing:-.04em}
 @media(max-width:700px){.restaurant-welcome{grid-template-columns:1fr}.restaurant-welcome-photo{height:180px;min-height:0}.restaurant-welcome-photo img{height:180px}}
+footer.site-footer{display:block;background:#282920;color:#f9f5ed;padding:44px max(calc((100vw - 1240px)/2),5vw) 20px;border:0;margin-top:32px}
+.site-footer-inner{display:grid;grid-template-columns:1.5fr repeat(3,minmax(0,1fr));gap:32px}
+.site-footer .brand{color:#fff;width:fit-content;font-size:25px}
+.site-footer .footer-intro p{color:#ccc8bd;line-height:1.6;max-width:230px;margin-top:12px}
+.site-footer .footer-group{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.site-footer .footer-group h2{font:700 14px Manrope,sans-serif;letter-spacing:0;color:#fff;margin:0 0 4px}
+.site-footer a:not(.brand){color:#d4d0c5;text-decoration:none;font-size:14px;line-height:1.5}
+.site-footer a:hover{text-decoration:underline;color:#fff}
+.site-footer .footer-bottom{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #4b4b40;margin-top:32px;padding-top:16px;color:#c5c0b3;font-size:13px}
+@media(max-width:760px){.site-footer-inner{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}.site-footer .footer-intro{grid-column:1/-1}}
+@media(max-width:390px){.site-footer-inner{grid-template-columns:1fr}.site-footer .footer-intro{grid-column:auto}}
