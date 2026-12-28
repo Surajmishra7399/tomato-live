@@ -12,6 +12,7 @@ type Props = {
   analytics: any;
   busy: boolean;
   onSignIn: () => void;
+  onRegister: () => void;
   onRefresh: () => void;
   api: (path:string, options?:RequestInit)=>Promise<any>;
 };
@@ -26,7 +27,7 @@ const venues = [
 ];
 const venuePhotos = ['manohar', 'sagar', 'bapu', 'shahnama', 'mango', 'coriander'];
 
-export function Portal({view, user, orders, analytics, busy, onSignIn, onRefresh, api}: Props) {
+export function Portal({view, user, orders, analytics, busy, onSignIn, onRegister, onRefresh, api}: Props) {
   const [partner,setPartner]=React.useState<any>(null);
   const requiredRole = view === 'restaurant' ? 'RESTAURANT' : view === 'rider' ? 'RIDER' : 'ADMIN';
   const authorized = user?.role === requiredRole;
@@ -36,6 +37,23 @@ export function Portal({view, user, orders, analytics, busy, onSignIn, onRefresh
   },[authorized,requiredRole,api]);
   const title = view === 'restaurant' ? 'Restaurant workspace' : view === 'rider' ? 'Rider workspace' : 'Operations workspace';
   const description = view === 'restaurant' ? 'Manage incoming orders for your kitchen.' : view === 'rider' ? 'See delivery offers assigned to your rider account.' : 'View order activity across the platform.';
+  if(view==='rider'&&!authorized)return <main className="portal-page rider-landing">
+    <section className="rider-welcome">
+      <div><div className="eyebrow">TOMATO LIVE · DELIVERY PARTNERS</div>
+        <h1>Rider workspace<em>.</em></h1>
+        <p>Manage nearby delivery offers, pickup directions and completed trips from one workspace.</p>
+        <div className="workflow-actions"><button className="primary" onClick={onSignIn}>Sign in as rider →</button>
+          <button className="outline" onClick={onRegister}>Create rider account</button></div>
+      </div><div className="rider-welcome-icon" aria-hidden="true">🛵</div>
+    </section>
+    <section className="rider-steps"><h2>Getting started</h2>
+      <div className="rider-step-grid">{[
+        ['01','Create an account','Register with your rider email and password.'],
+        ['02','Partner approval','Operations must verify and approve your rider account.'],
+        ['03','Go online','Allow location access to receive nearby offers once approved.']
+      ].map(([n,t,d])=><article key={n}><span>{n}</span><h3>{t}</h3><p>{d}</p></article>)}</div>
+    </section>
+  </main>;
   return <div className="portal-page">
     <div className="portal-heading"><div className="eyebrow">TOMATO LIVE</div><h1>{title}<em>.</em></h1><p>{description}</p></div>
 

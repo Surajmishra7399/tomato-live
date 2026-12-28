@@ -86,3 +86,13 @@ nav a:hover,nav a.nav-active{background:#fff2ed;color:var(--tomato)}
   filter:none;
   transform:none;
 }
+.rider-welcome{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:clamp(24px,5vw,64px);border-radius:24px;background:linear-gradient(120deg,#fff4e9,#f7e2d6);border:1px solid #ecd7ca}
+.rider-welcome h1{font-size:clamp(38px,6vw,70px);letter-spacing:-.06em;margin:12px 0}
+.rider-welcome p{max-width:520px;line-height:1.6;color:var(--muted)}
+.rider-welcome-icon{font-size:clamp(56px,12vw,150px);padding:16px}
+.rider-steps{margin-top:32px}
+.rider-step-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.rider-step-grid article{background:white;border:1px solid var(--line);border-radius:18px;padding:22px}
+.rider-step-grid span{color:#c54b38;font-weight:700}
+.rider-step-grid p{color:var(--muted);line-height:1.5}
+@media(max-width:640px){.rider-step-grid{grid-template-columns:1fr}.rider-welcome-icon{display:none}.rider-welcome{padding:24px}}
