@@ -55,14 +55,30 @@ export function Portal({view, user, orders, analytics, busy, onSignIn, onRegiste
     </section>
   </main>;
   return <div className="portal-page">
-    <div className="portal-heading"><div className="eyebrow">TOMATO LIVE</div><h1>{title}<em>.</em></h1><p>{description}</p></div>
+    {view==='restaurant'&&!authorized?<section className="restaurant-welcome">
+      <div className="restaurant-welcome-copy"><div className="eyebrow">TOMATO LIVE · RESTAURANT PARTNERS</div>
+        <h1>Grow your kitchen<em>.</em></h1>
+        <p>Join Tomato Live to manage your menu, receive orders and reach customers in Bhopal.</p>
+        <div className="workflow-actions"><button className="primary" onClick={onRegister}>Register your restaurant →</button>
+          <button className="outline" onClick={onSignIn}>Partner sign in</button></div>
+      </div><div className="restaurant-welcome-photo"><img src="/food/hero-indian-feast.jpg" alt="Indian meal presentation"/></div>
+    </section>:<div className="portal-heading"><div className="eyebrow">TOMATO LIVE</div><h1>{title}<em>.</em></h1><p>{description}</p></div>}
+    {view==='restaurant'&&!authorized?<section className="restaurant-steps">
+      <div className="eyebrow">PARTNER GUIDE</div><h2>Start accepting orders</h2>
+      <div className="rider-step-grid">{[
+        ['01','Create your account','Register as a restaurant partner.'],
+        ['02','Complete verification','Operations reviews your partner details before access.'],
+        ['03','Publish your menu','Set up your kitchen, add dishes and manage availability.']
+      ].map(([n,t,d])=><article key={n}><span>{n}</span><h3>{t}</h3><p>{d}</p></article>)}</div>
+    </section>:null}
 
     {authorized&&requiredRole!=='ADMIN'&&partner?.status!=='APPROVED'?<section className="workflow-card">
       <h2>Partner approval</h2><p>Status · {partner?.status||'Checking'}</p>
       <p>{partner?.reason||'Platform operations must verify your account before workspace access.'}</p>
     </section>:<>
     {authorized&&<AIWorkspace api={api} role={requiredRole}/>}
-    {authorized && view==='rider' ? <RiderWorkspace api={api}/> :
+    {view==='restaurant'&&!authorized?null:
+    authorized && view==='rider' ? <RiderWorkspace api={api}/> :
       authorized && view==='restaurant' ? <RestaurantWorkspace api={api}/> :
       authorized && view==='operations' ? <OperationsWorkspace api={api}/> :
     <section className="portal-panel">
