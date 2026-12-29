@@ -4,6 +4,7 @@ export function OperationsTools({api,kind}:{api:Api;kind:'Coupons'|'Support'|'Pa
   const [rows,setRows]=React.useState<any[]>([]),[error,setError]=React.useState('');
   const [code,setCode]=React.useState(''),[percent,setPercent]=React.useState('10'),[minimum,setMinimum]=React.useState('0');
   const [reply,setReply]=React.useState<Record<string,string>>({});
+  const [checks,setChecks]=React.useState<Record<string,Record<string,boolean>>>({});
   const refresh=React.useCallback(async()=>{setRows(await api('/api/admin/'+(kind.toLowerCase())));},[api,kind]);
   React.useEffect(()=>{void refresh().catch(e=>setError(e.message));},[refresh]);
   async function saveCoupon(e:React.FormEvent){e.preventDefault();setError('');
@@ -17,13 +18,22 @@ export function OperationsTools({api,kind}:{api:Api;kind:'Coupons'|'Support'|'Pa
     catch(e){setError(e instanceof Error?e.message:'Reply failed');}}
   async function reviewPartner(id:string,status:string){
     if(!reply[id]||reply[id].trim().length<3){setError('Enter a review reason.');return;}
-    try{await api('/api/admin/partners/'+id,{method:'PATCH',body:JSON.stringify({status,reason:reply[id]})});setError('');await refresh();}
+    const reviewed=checks[id]||{};
+    if(status==='APPROVED'&&(!reviewed.identity||!reviewed.eligibility||!reviewed.contact)){setError('Complete all verification checks before approving.');return;}
+    try{await api('/api/admin/partners/'+id,{method:'PATCH',body:JSON.stringify({status,reason:reply[id],
+      ...(status==='APPROVED'?{checks:{identity:true,eligibility:true,contact:true}}:{})})});setError('');await refresh();}
     catch(e){setError(e instanceof Error?e.message:'Review failed');}
   }
   if(kind==='Partners')return <section className="workflow-card"><h3>Partner approvals</h3>
     <p>Verify identity and business documents through your secure offline process before approving.</p>
     {error&&<p role="status">{error}</p>}{rows.length?rows.map(r=><article className="workflow-card" key={r.id}>
       <b>{r.email} · {r.role} · {r.status}</b><p>{r.reason}</p>
+      {r.status==='PENDING'&&<fieldset className="partner-checklist"><legend>Verification checklist</legend>
+        {([['identity','Identity checked'],['eligibility',r.role==='RIDER'?'Delivery eligibility checked':'Kitchen and business eligibility checked'],['contact','Contact details confirmed']] as const).map(([key,label])=>
+          <label className="workflow-check" key={key}><input type="checkbox" checked={Boolean(checks[r.id]?.[key])}
+            onChange={e=>setChecks(old=>({...old,[r.id]:{...old[r.id],[key]:e.target.checked}}))}/> {label}</label>)}
+        <small>Review evidence through your secure process. Do not enter document numbers here.</small>
+      </fieldset>}
       <label>Review reason<input value={reply[r.id]||''} maxLength={500} onChange={e=>setReply({...reply,[r.id]:e.target.value})}/></label>
       <div className="workflow-actions">{['APPROVED','REJECTED','PENDING'].map(s=><button className="outline" key={s} onClick={()=>void reviewPartner(r.id,s)}>{s}</button>)}</div>
     </article>):<p>No partner registrations yet.</p>}</section>;
@@ -52,12 +62,17 @@ export function LaunchReadiness({api}:{api:Api}){
     ['Database reachable',data.database],['Redis reachable',data.redisAvailable],
     ['Continuous worker heartbeat',data.workerHeartbeat],['Payment keys configured',data.paymentKeysConfigured],
     ['Webhook secret configured',data.webhookConfigured],['Email provider configured',data.emailConfigured],
+    ['Public email verification enforced',data.emailVerificationRequired&&!data.testEmailSender],
     ['Approved open kitchen',data.open_kitchens>0],['Approved rider',data.approved_riders>0]
   ]:[];
   return <section className="workflow-card"><h3>Launch readiness</h3>
     <button className="outline" onClick={refresh}>Refresh checks</button>
     {error&&<p role="status">{error}</p>}{!data?<p>Loading checks…</p>:checks.map(([label,ok])=><div className="order-row" key={String(label)}>
       <span>{label}</span><b>{ok?'Configured':'Pending'}</b></div>)}
+    {data?.testEmailSender&&<p>Resend test sender is active. Verify a sending domain and test delivery before enforcing email verification.</p>}
+    {data&&!data.workerHeartbeat&&<p>Start the dispatch worker on a continuously running host and check its heartbeat.</p>}
+    {data&&data.approved_riders===0&&<p>Invite real riders to register, then review them in Partners.</p>}
+    {data&&data.open_kitchens===0&&<p>Restaurant partners need approval, a kitchen profile and an open menu.</p>}
     <p>Configuration checks do not replace a real payment and delivery test.</p>
   </section>;
 }

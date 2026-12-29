@@ -169,6 +169,11 @@ try {
   await db.query("INSERT INTO users(email,password_hash,role) SELECT $1,password_hash,'ADMIN' FROM users WHERE email=$2",
     [adminEmail,'customer-'+suffix+'@example.test']);
   const admin=(await call('/api/auth/login',{email:adminEmail,password:'local-test-password'})).token;
+  const riderUser=(await db.query("SELECT id FROM users WHERE role='RIDER' LIMIT 1")).rows[0].id;
+  const unreviewed=await fetch(base+'/api/admin/partners/'+riderUser,{method:'PATCH',
+    headers:{'Content-Type':'application/json',Authorization:'Bearer '+admin},
+    body:JSON.stringify({status:'APPROVED',reason:'Missing review checklist'})});
+  assert.equal(unreviewed.status,400);
   const cancelled=await call('/api/orders',{restaurantId:kitchen.id,items:[{menuItemId:dish.id,quantity:1}],...location},customer,{'Idempotency-Key':suffix+'-refund'});
   await call('/api/payments/orders/'+cancelled.id+'/link',{},customer);
   paymentLink.status='paid';paymentLink.amount_paid=paymentLink.amount;

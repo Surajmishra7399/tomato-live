@@ -26,7 +26,9 @@ export function adminRouter(pool:Pool) {
     }catch{}finally{redis.disconnect();}
     return res.json({database:true,redisAvailable,workerHeartbeat,...counts.rows[0],
       paymentKeysConfigured:paymentLinksConfigured(),webhookConfigured:Boolean(process.env.RAZORPAY_WEBHOOK_SECRET),
-      emailConfigured:Boolean(process.env.RESEND_API_KEY&&process.env.AUTH_EMAIL_FROM)});
+      emailConfigured:Boolean(process.env.RESEND_API_KEY&&process.env.AUTH_EMAIL_FROM),
+      emailVerificationRequired:process.env.AUTH_REQUIRE_EMAIL_VERIFICATION==='true',
+      testEmailSender:/@resend\.dev[>\s]*$/i.test(process.env.AUTH_EMAIL_FROM||'')});
   }));
   router.get('/partners',wrap(async(_req,res)=>{
     const q=await pool.query(`SELECT u.id,u.email,u.role,u.created_at,coalesce(a.status,'PENDING') AS status,a.reason
@@ -35,8 +37,11 @@ export function adminRouter(pool:Pool) {
     return res.json(q.rows);
   }));
   router.patch('/partners/:id',wrap(async(req,res)=>{
-    const p=z.object({status:z.enum(['APPROVED','REJECTED','PENDING']),reason:z.string().trim().min(3).max(500)}).safeParse(req.body);
+    const p=z.object({status:z.enum(['APPROVED','REJECTED','PENDING']),reason:z.string().trim().min(3).max(500),
+      checks:z.object({identity:z.boolean(),eligibility:z.boolean(),contact:z.boolean()}).optional()}).safeParse(req.body);
     if(!id.safeParse(req.params.id).success||!p.success)return res.status(400).json({error:'Invalid approval'});
+    if(p.data.status==='APPROVED'&&(!p.data.checks?.identity||!p.data.checks.eligibility||!p.data.checks.contact))
+      return res.status(400).json({error:'Complete the partner verification checklist first'});
     const client=await pool.connect();
     try{
       await client.query('BEGIN');
