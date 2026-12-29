@@ -37,6 +37,7 @@ export function RestaurantExplorer({api,customer,onSignIn,onAdd}:Props){
     {loading?<div className="venue-grid" role="status" aria-label="Loading restaurants">{[0,1,2].map(i=><div key={i} className="loading-card"/>)}</div>:list.length?<div className="venue-grid">{list.map(r=><article className="venue-card" key={r.id}>
       {r.image_url&&<div className="venue-photo"><img src={r.image_url} alt="" loading="lazy"/></div>}
       <div className="venue-details"><h3>{r.name}</h3><p>{r.street_address||'Address not provided'}</p>
+        <p>{r.opens_at&&r.closes_at?'Hours · '+String(r.opens_at).slice(0,5)+' – '+String(r.closes_at).slice(0,5)+' IST':'Hours not provided'}</p>
         <small>{r.rating?'★ '+r.rating+' · '+r.review_count+' reviews':'New kitchen'} · {r.delivery_fee_cents!=null?'Delivery ₹'+(Number(r.delivery_fee_cents)/100).toFixed(0):'Fee unavailable'}</small>
         <div className="workflow-actions"><button className="primary" onClick={()=>void open(r.id)}>View menu</button>
           <button className="outline" onClick={()=>void toggle(r.id)}>{favorites.some(f=>f.id===r.id)?'♥ Saved':'♡ Save'}</button></div></div>

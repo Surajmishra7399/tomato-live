@@ -87,9 +87,9 @@ app.post('/api/orders',auth,role('CUSTOMER'),handleAsync(async(req,res)=>{
     if(prior.rowCount){await client.query('COMMIT');return res.json(prior.rows[0]);}
     const q=await quoteCheckout(client,p.data);
     const inserted=await client.query(`INSERT INTO orders(customer_id,restaurant_id,idempotency_key,customer_latitude,customer_longitude,total_cents,
-      delivery_address,subtotal_cents,delivery_fee_cents,tax_cents,discount_cents)
-      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id,status,total_cents/100.0 AS total,created_at`,
-      [user.id,p.data.restaurantId,key,p.data.latitude,p.data.longitude,q.total,p.data.address||null,q.subtotal,q.fee,q.tax,q.discount]);
+      delivery_address,subtotal_cents,delivery_fee_cents,tax_cents,discount_cents,scheduled_at)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id,status,total_cents/100.0 AS total,created_at,scheduled_at`,
+      [user.id,p.data.restaurantId,key,p.data.latitude,p.data.longitude,q.total,p.data.address||null,q.subtotal,q.fee,q.tax,q.discount,p.data.scheduledAt||null]);
     const id=inserted.rows[0].id;
     for(const i of p.data.items){
       const item=q.menu.find(m=>m.id===i.menuItemId);
@@ -112,7 +112,7 @@ app.post('/api/orders',auth,role('CUSTOMER'),handleAsync(async(req,res)=>{
 }));
 app.get('/api/orders/mine',auth,role('CUSTOMER'),handleAsync(async(req,res)=>{
   const user=(req as any).user as TokenUser;
-  const r=await pool.query(`SELECT o.id,o.status,o.total_cents/100.0 AS total,o.created_at,o.delivery_address,
+  const r=await pool.query(`SELECT o.id,o.status,o.total_cents/100.0 AS total,o.created_at,o.delivery_address,o.scheduled_at,
     o.subtotal_cents/100.0 AS subtotal,o.delivery_fee_cents/100.0 AS delivery_fee,o.tax_cents/100.0 AS tax,
     o.discount_cents/100.0 AS discount,rr.status AS refund_status
     FROM orders o LEFT JOIN refund_requests rr ON rr.order_id=o.id
@@ -143,12 +143,12 @@ app.post('/api/orders/:id/status',auth,role('CUSTOMER','RESTAURANT','RIDER','ADM
   const p=z.object({status:z.enum(['ACCEPTED','PREPARING','READY','PICKED_UP','DELIVERED','CANCELLED'])}).safeParse(req.body);
   if(!p.success || !z.string().uuid().safeParse(req.params.id).success)return res.status(400).json({error:'Invalid order or status'});
   try{return res.json(await transitionOrder(pool,String(req.params.id),p.data.status,(req as any).user));}
-  catch(error){const code=error instanceof Error?error.message:'';if(code==='NOT_FOUND')return res.status(404).json({error:'Order not found'});if(code==='FORBIDDEN')return res.status(403).json({error:'This action is not available for this account'});if(['INVALID_TRANSITION','PAYMENT_REQUIRED'].includes(code))return res.status(409).json({error:code==='PAYMENT_REQUIRED'?'Payment confirmation required':'Invalid status transition'});throw error;}
+  catch(error){const code=error instanceof Error?error.message:'';if(code==='NOT_FOUND')return res.status(404).json({error:'Order not found'});if(code==='FORBIDDEN')return res.status(403).json({error:'This action is not available for this account'});if(['INVALID_TRANSITION','PAYMENT_REQUIRED','SCHEDULE_NOT_DUE'].includes(code))return res.status(409).json({error:code==='PAYMENT_REQUIRED'?'Payment confirmation required':code==='SCHEDULE_NOT_DUE'?'Scheduled order can be accepted within 30 minutes of delivery':'Invalid status transition'});throw error;}
 }));
 app.get('/api/orders/:id/track',auth,trackingStream(pool));
 app.get('/api/restaurant/orders',auth,role('RESTAURANT'),approvedPartner,handleAsync(async(req,res)=>{
   const user=(req as any).user as TokenUser;
-  const r=await pool.query(`SELECT o.id,o.status,o.total_cents/100.0 AS total,o.created_at,o.delivery_address,
+  const r=await pool.query(`SELECT o.id,o.status,o.total_cents/100.0 AS total,o.created_at,o.delivery_address,o.scheduled_at,
     EXISTS(SELECT 1 FROM payments p WHERE p.order_id=o.id AND p.status='SUCCEEDED') AS paid,
     (SELECT json_agg(json_build_object('name',m.name,'quantity',i.quantity,'instructions',i.instructions))
       FROM order_items i JOIN menu_items m ON m.id=i.menu_item_id WHERE i.order_id=o.id) AS items

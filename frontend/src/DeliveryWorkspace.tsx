@@ -45,7 +45,7 @@ export function CustomerTracking({api,orders,onRefresh,onReorder}:{api:Api;order
     {orders.map(o=><button className="order-row tracking-button" key={o.id} onClick={()=>setSelected(selected===o.id?'':o.id)}>
       <span>#{shortId(o.id)}</span><b>{o.status}</b></button>)}
     {selected&&<article className="workflow-card">
-      {current&&<><p>Delivery: {current.delivery_address||'Address not recorded'}</p>
+      {current&&<>{current.scheduled_at&&<p>Scheduled · {new Date(current.scheduled_at).toLocaleString()}</p>}<p>Delivery: {current.delivery_address||'Address not recorded'}</p>
         <p>Receipt · Subtotal ₹{Number(current.subtotal||0).toFixed(2)} · Delivery ₹{Number(current.delivery_fee||0).toFixed(2)} · Tax ₹{Number(current.tax||0).toFixed(2)} · Discount ₹{Number(current.discount||0).toFixed(2)}</p>
         <b>Total ₹{Number(current.total).toFixed(2)}</b>
         <OrderEngagement api={api} id={current.id} status={current.status} onReorder={onReorder}/>
@@ -202,7 +202,7 @@ export function RestaurantWorkspace({api}:{api:Api}) {
       <ForecastPanel api={api} restaurantId={data.restaurant.id}/>
       <h3>Incoming orders</h3>
       {!orders.length?<p>No orders yet.</p>:orders.map(o=><article className="workflow-card" key={o.id}>
-        <b>Order #{shortId(o.id)} · {o.status}</b><p>₹{Number(o.total).toFixed(0)}</p>
+        <b>Order #{shortId(o.id)} · {o.status}</b>{o.scheduled_at&&<p>Requested delivery · {new Date(o.scheduled_at).toLocaleString()}</p>}<p>₹{Number(o.total).toFixed(0)}</p>
         {o.items?.map((i:any)=><p key={i.name}>{i.quantity} × {i.name}{i.instructions?' · '+i.instructions:''}</p>)}
         {!o.paid&&o.status==='PLACED'&&<p>Awaiting payment confirmation</p>}
         <OrderPrediction api={api} id={o.id}/>

@@ -6,6 +6,11 @@ const id=z.string().uuid();
 const actor=(req:Request)=>(req as any).user.id as string;
 export function catalogRouter(pool:Pool){
   const r=Router();
+  r.get('/offers',wrap(async(_req,res)=>{
+    const q=await pool.query(`SELECT code,discount_bps,minimum_cents,expires_at FROM checkout_coupons
+      WHERE active AND (expires_at IS NULL OR expires_at>now()) ORDER BY code LIMIT 50`);
+    return res.json(q.rows);
+  }));
   r.get('/restaurants',wrap(async(_req,res)=>{
     const q=await pool.query(`SELECT r.id,r.name,r.street_address,r.image_url,r.opens_at,r.closes_at,
       r.service_radius_km,r.delivery_fee_cents, count(DISTINCT m.id)::int AS menu_count,

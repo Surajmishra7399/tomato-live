@@ -13,10 +13,12 @@ export async function transitionOrder(pool:Pool,id:string,status:string,actor:Ac
   const client=await pool.connect();
   try {
     await client.query('BEGIN');
-    const result=await client.query(`SELECT o.status,o.customer_id,r.owner_id FROM orders o
+    const result=await client.query(`SELECT o.status,o.customer_id,r.owner_id,
+      o.scheduled_at IS NOT NULL AND o.scheduled_at>now()+interval '30 minutes' AS too_early FROM orders o
       JOIN restaurants r ON r.id=o.restaurant_id WHERE o.id=$1 FOR UPDATE OF o`,[id]);
     if (!result.rowCount) throw new Error('NOT_FOUND');
     const order=result.rows[0];
+    if(status==='ACCEPTED'&&order.too_early)throw new Error('SCHEDULE_NOT_DUE');
     if (!transitions[order.status]?.includes(status)) throw new Error('INVALID_TRANSITION');
     const delivery=['PICKED_UP','DELIVERED'].includes(status);
     if (actor.role==='CUSTOMER') {

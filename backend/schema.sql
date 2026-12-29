@@ -117,6 +117,7 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS subtotal_cents integer NOT NULL DEFA
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_fee_cents integer NOT NULL DEFAULT 0;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS tax_cents integer NOT NULL DEFAULT 0;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS discount_cents integer NOT NULL DEFAULT 0;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS scheduled_at timestamptz;
 ALTER TABLE order_items ADD COLUMN IF NOT EXISTS instructions text;
 CREATE TABLE IF NOT EXISTS checkout_coupons (
   code text PRIMARY KEY, discount_bps integer NOT NULL CHECK(discount_bps BETWEEN 1 AND 10000),

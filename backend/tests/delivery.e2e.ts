@@ -111,6 +111,11 @@ try {
   assert.equal(deleted.status,200);
   const quote=await call('/api/checkout/quote',{restaurantId:kitchen.id,items:[{menuItemId:dish.id,quantity:2}],...location,address:saved.address},customer);
   assert.equal(quote.total,500);
+  const scheduledQuote=await call('/api/checkout/quote',{restaurantId:kitchen.id,items:[{menuItemId:dish.id,quantity:2}],...location,address:saved.address,scheduledAt:new Date(Date.now()+3600000).toISOString()},customer);
+  assert.equal(scheduledQuote.total,500);
+  const invalidSchedule=await fetch(base+'/api/checkout/quote',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+customer},
+    body:JSON.stringify({restaurantId:kitchen.id,items:[{menuItemId:dish.id,quantity:1}],...location,scheduledAt:new Date(Date.now()+60000).toISOString()})});
+  assert.equal(invalidSchedule.status,409);
   const outside=await fetch(base+'/api/checkout/quote',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+customer},
     body:JSON.stringify({restaurantId:kitchen.id,items:[{menuItemId:dish.id,quantity:1}],latitude:28.6,longitude:77.2})});
   assert.equal(outside.status,409);
