@@ -26,11 +26,18 @@ const provider=createHttpServer(async(req,res)=>{
   res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({choices:[{message}]}));
 });
 let paymentLink:any;
+let linkCount=0;
 const payments=createHttpServer(async(req,res)=>{
   let body='';for await(const chunk of req)body+=chunk;
+  if(req.method==='POST'&&req.url?.endsWith('/refund')){
+    const input=JSON.parse(body);
+    res.writeHead(200,{'Content-Type':'application/json'});
+    res.end(JSON.stringify({id:'rfnd_fixture',payment_id:'pay_fixture',amount:input.amount,status:'processed'}));return;
+  }
   if(req.method==='POST') {
     const input=JSON.parse(body);
-    paymentLink={...input,id:'plink_fixture',short_url:'https://rzp.io/i/fixture',status:'created',amount_paid:0};
+    linkCount++;
+    paymentLink={...input,id:linkCount===1?'plink_fixture':'plink_fixture'+linkCount,short_url:'https://rzp.io/i/fixture',status:'created',amount_paid:0};
   }
   res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(paymentLink));
 });
@@ -162,6 +169,13 @@ try {
   await db.query("INSERT INTO users(email,password_hash,role) SELECT $1,password_hash,'ADMIN' FROM users WHERE email=$2",
     [adminEmail,'customer-'+suffix+'@example.test']);
   const admin=(await call('/api/auth/login',{email:adminEmail,password:'local-test-password'})).token;
+  const cancelled=await call('/api/orders',{restaurantId:kitchen.id,items:[{menuItemId:dish.id,quantity:1}],...location},customer,{'Idempotency-Key':suffix+'-refund'});
+  await call('/api/payments/orders/'+cancelled.id+'/link',{},customer);
+  paymentLink.status='paid';paymentLink.amount_paid=paymentLink.amount;
+  paymentLink.payments=[{payment_id:'pay_fixture',status:'captured',amount:paymentLink.amount}];
+  await call('/api/payments/orders/'+cancelled.id+'/confirm',{},customer);
+  await call('/api/orders/'+cancelled.id+'/status',{status:'CANCELLED'},customer);
+  assert.equal((await call('/api/admin/refunds/'+cancelled.id+'/process',{},admin)).status,'REFUNDED');
   assert.equal((await call('/api/admin/support',undefined,admin)).length,1);
   assert.equal((await call('/api/admin/overview',undefined,admin)).summary.completed_orders,1);
   assert.ok((await call('/api/ai/admin/operations-insights',undefined,admin)).zones.length);
