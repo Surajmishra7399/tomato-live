@@ -22,10 +22,12 @@ const places = [
   {name:'The Coriander Leaf', type:'Fine dining · Regional', photo:'coriander', url:'https://www.jehannuma.com/retreat-bhopal/dining/the-coriander-leaf.html'},
 ];
 
-export function Discovery({query,onQuery,onSearch,onCategory,filter,onFilter,budget,onBudget}: {
+export function Discovery({query,onQuery,onSearch,onCategory,filter,onFilter,budget,onBudget,foodNames}: {
   query:string; onQuery:(s:string)=>void; onSearch:()=>void; onCategory:(s:string)=>void;
-  filter:string; onFilter:(s:'all'|'veg'|'nonveg'|'spicy')=>void; budget:string; onBudget:(s:string)=>void;
+  filter:string; onFilter:(s:'all'|'veg'|'nonveg'|'spicy')=>void; budget:string; onBudget:(s:string)=>void; foodNames:string[];
 }) {
+  const [suggest,setSuggest]=React.useState(false);
+  const matches=Array.from(new Set([...foodNames,...categories.map(c=>c.name)])).filter(n=>query.trim()&&n.toLowerCase().includes(query.trim().toLowerCase())).slice(0,6);
   const [collection,setCollection]=React.useState('All places');
   const groups:Record<string,string[]>={'Cafes & sweets':['Manohar Dairy & Restaurant'],'Indian favourites':['Sagar Gaire','Naveen’s Bapu Ki Kutia','Under the Mango Tree'],'Fine dining':['Shahnama','The Coriander Leaf']};
   return <>
@@ -33,7 +35,9 @@ export function Discovery({query,onQuery,onSearch,onCategory,filter,onFilter,bud
       <div className="discover-wrap">
         <div className="discover-crumb">Home <span>/</span> India <span>/</span> Bhopal</div>
         <div className="discover-title"><div><div className="eyebrow">TOMATO LIVE · BHOPAL</div><h1>Explore food near you</h1><p>Discover dishes and local restaurants.</p></div>
-          <form className="discover-search" onSubmit={e=>{e.preventDefault();onSearch()}}><input aria-label="Search food" placeholder="Search dishes or cuisines" value={query} onChange={e=>onQuery(e.target.value)}/><button>Search</button></form>
+          <div className="search-suggestions"><form className="discover-search" onSubmit={e=>{e.preventDefault();setSuggest(false);onSearch()}}><input aria-label="Search food" placeholder="Search dishes or cuisines" value={query} onFocus={()=>setSuggest(true)} onBlur={()=>setSuggest(false)} onChange={e=>{onQuery(e.target.value);setSuggest(true)}}/><button>Search</button></form>
+            {suggest&&matches.length>0&&<div className="suggestion-list">{matches.map(n=><button key={n} onMouseDown={e=>e.preventDefault()} onClick={()=>{setSuggest(false);onCategory(n)}}>{n}</button>)}</div>}
+          </div>
         </div>
         <div className="discover-tabs"><button className="selected" onClick={()=>document.getElementById('delivery-menu')?.scrollIntoView({behavior:'smooth'})}>Delivery</button><button onClick={()=>document.getElementById('local-places')?.scrollIntoView({behavior:'smooth'})}>Dining guide</button></div>
       </div>

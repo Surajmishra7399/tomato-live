@@ -5,6 +5,12 @@ export function RestaurantExplorer({api,customer,onSignIn,onAdd}:Props){
   const [restaurants,setRestaurants]=React.useState<any[]>([]),[favorites,setFavorites]=React.useState<any[]>([]);
   const [detail,setDetail]=React.useState<any>(null),[error,setError]=React.useState(''),[loading,setLoading]=React.useState(true);
   const [filter,setFilter]=React.useState(''),[onlyFavorites,setOnlyFavorites]=React.useState(false);
+  const [sort,setSort]=React.useState('recommended'),[feeOnly,setFeeOnly]=React.useState(false);
+  React.useEffect(()=>{
+    const show=()=>{if(customer)setOnlyFavorites(true);else onSignIn();};
+    window.addEventListener('tomato-show-saved',show);
+    return ()=>window.removeEventListener('tomato-show-saved',show);
+  },[customer,onSignIn]);
   const [selected,setSelected]=React.useState('');
   React.useEffect(()=>{let active=true;setLoading(true);
     void api('/api/catalog/restaurants').then(r=>{if(active)setRestaurants(r)}).catch(e=>{if(active)setError(e.message)}).finally(()=>{if(active)setLoading(false)});
@@ -19,16 +25,19 @@ export function RestaurantExplorer({api,customer,onSignIn,onAdd}:Props){
     setError('');const saved=favorites.some(f=>f.id===id);
     try{await api('/api/engagement/favorites/'+id,{method:saved?'DELETE':'PUT',body:'{}'});
       setFavorites(await api('/api/engagement/favorites'));}catch(e){setError(e instanceof Error?e.message:'Could not update favorites');}}
-  const list=(onlyFavorites?favorites:restaurants).filter(r=>r.name.toLowerCase().includes(filter.toLowerCase()));
-  return <section className="discover-wrap restaurant-explorer">
+  const list=(onlyFavorites?favorites:restaurants).filter(r=>r.name.toLowerCase().includes(filter.toLowerCase())&&(!feeOnly||Number(r.delivery_fee_cents)===0))
+    .sort((a,b)=>sort==='rating'?Number(b.rating||0)-Number(a.rating||0):sort==='fee'?Number(a.delivery_fee_cents||0)-Number(b.delivery_fee_cents||0):0);
+  return <section id="restaurant-explorer" className="discover-wrap restaurant-explorer">
     <div className="workflow-head"><div><div className="eyebrow">CONNECTED KITCHENS</div><h2>Restaurants near you</h2></div>
       <button className="outline" onClick={()=>customer?setOnlyFavorites(!onlyFavorites):onSignIn()}>{onlyFavorites?'All restaurants':'♥ Favorites'}</button></div>
     <label>Find a restaurant<input value={filter} onChange={e=>setFilter(e.target.value)} placeholder="Restaurant name"/></label>
+      <div className="restaurant-filters"><label>Sort by<select value={sort} onChange={e=>setSort(e.target.value)}><option value="recommended">Recommended</option><option value="rating">Highest rated</option><option value="fee">Lowest delivery fee</option></select></label>
+        <label className="workflow-check"><input type="checkbox" checked={feeOnly} onChange={e=>setFeeOnly(e.target.checked)}/> Free delivery</label></div>
     {error&&<p role="status">{error}</p>}
-    {loading?<p>Loading restaurants…</p>:list.length?<div className="venue-grid">{list.map(r=><article className="venue-card" key={r.id}>
+    {loading?<div className="venue-grid" role="status" aria-label="Loading restaurants">{[0,1,2].map(i=><div key={i} className="loading-card"/>)}</div>:list.length?<div className="venue-grid">{list.map(r=><article className="venue-card" key={r.id}>
       {r.image_url&&<div className="venue-photo"><img src={r.image_url} alt="" loading="lazy"/></div>}
       <div className="venue-details"><h3>{r.name}</h3><p>{r.street_address||'Address not provided'}</p>
-        <small>{r.rating?'★ '+r.rating+' · '+r.review_count+' reviews':r.is_open===false?'Closed':'Menu available'}</small>
+        <small>{r.rating?'★ '+r.rating+' · '+r.review_count+' reviews':'New kitchen'} · {r.delivery_fee_cents!=null?'Delivery ₹'+(Number(r.delivery_fee_cents)/100).toFixed(0):'Fee unavailable'}</small>
         <div className="workflow-actions"><button className="primary" onClick={()=>void open(r.id)}>View menu</button>
           <button className="outline" onClick={()=>void toggle(r.id)}>{favorites.some(f=>f.id===r.id)?'♥ Saved':'♡ Save'}</button></div></div>
     </article>)}</div>:<p>{onlyFavorites?'No saved restaurants yet.':'No connected restaurants match. Check back when kitchens open.'}</p>}
@@ -36,8 +45,11 @@ export function RestaurantExplorer({api,customer,onSignIn,onAdd}:Props){
       <button className="close" aria-label="Close menu" onClick={()=>setSelected('')}>×</button>
       {!detail?<p>{error||'Loading menu…'}</p>:<><div className="eyebrow">RESTAURANT MENU</div><h2>{detail.restaurant.name}</h2>
         <p>{detail.restaurant.street_address||'Address unavailable'} · Delivery ₹{(Number(detail.restaurant.delivery_fee_cents)/100).toFixed(2)}</p>
-        {detail.menu.map((f:any)=><div className="cart-item-line" key={f.id}><div><b>{f.name}</b><p>₹{Number(f.price).toFixed(0)} · {f.category}</p></div>
-          <button className="outline" onClick={()=>onAdd(f)}>+ Add</button></div>)}
+        <div className="menu-category-nav">{Array.from(new Set<string>(detail.menu.map((f:any)=>f.category||'Menu'))).map(c=><button className="outline" key={c} onClick={()=>document.getElementById('menu-category-'+c)?.scrollIntoView({behavior:'smooth'})}>{c}</button>)}</div>
+        {Array.from(new Set<string>(detail.menu.map((f:any)=>f.category||'Menu'))).map(c=><section key={c} id={'menu-category-'+c}><h3>{c}</h3>
+          {detail.menu.filter((f:any)=>(f.category||'Menu')===c).map((f:any)=><div className="cart-item-line" key={f.id}><div><b>{f.name}</b><p>₹{Number(f.price).toFixed(0)} · {f.vegetarian?'Vegetarian':'Non veg'}</p></div>
+            {f.image_url&&<img className="menu-thumb" src={f.image_url} alt="" loading="lazy"/>}
+            <button className="outline" onClick={()=>onAdd(f)}>+ Add</button></div>)}</section>)}
         <h3>Customer reviews</h3>{detail.reviews.length?detail.reviews.map((v:any,i:number)=><p key={i}>★ {v.rating}/5 · {v.comment||'No comment'}</p>):<p>No verified reviews yet.</p>}</>}
     </div></div>}
   </section>;

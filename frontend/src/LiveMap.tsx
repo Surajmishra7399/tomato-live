@@ -60,8 +60,10 @@ export function TrackingStream({id}:{id:string}) {
   if(data?.location_fresh&&data.latitude!=null&&data.longitude!=null)points.push({latitude:data.latitude,longitude:data.longitude,label:'Rider'});
   if(data?.dropoff?.latitude!=null&&data.dropoff.longitude!=null)points.push({...data.dropoff,label:'Delivery location'});
   return <div className="tracking-stream">
-    <p>{state} {data&&'· '+data.status.replaceAll('_',' ')}</p>
-    {data&&<><progress max={100} value={data.progress}/><p>Estimated total {data.eta?.predicted_eta_minutes} min · {data.eta?.method}</p>
+    <p>{state} {data&&'· '+data.status.replace(/_/g,' ')}</p>
+    {data&&<><ol className="tracking-timeline">{['PLACED','ACCEPTED','PREPARING','READY','ASSIGNED','PICKED_UP','DELIVERED'].map((s,i,all)=><li key={s} className={data.status!=='CANCELLED'&&i<=all.indexOf(data.status)?'reached':''} aria-current={data.status===s?'step':undefined}>{s.replace(/_/g,' ').toLowerCase()}</li>)}</ol>
+      {data.status==='CANCELLED'&&<p>Order cancelled</p>}
+      {data.eta?.predicted_eta_minutes!=null&&<p>Estimated total {data.eta.predicted_eta_minutes} min · {data.eta.method}</p>}
       {!data.location_fresh&&<small>No recent rider location is available.</small>}
       <LiveMap points={points}/></>}
   </div>;
