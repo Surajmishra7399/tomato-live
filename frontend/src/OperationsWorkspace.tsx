@@ -3,6 +3,7 @@ import React from 'react';
 import { ForecastPanel, OrderPrediction } from './PredictionPanels';
 import { LiveMap } from './LiveMap';
 import { RefundWorkspace } from './RefundWorkspace';
+import { LaunchPlan } from './LaunchPlan';
 
 type Api=(path:string,options?:RequestInit)=>Promise<any>;
 const patch=(body:unknown)=>({method:'PATCH',body:JSON.stringify(body)});
@@ -28,7 +29,7 @@ export function OperationsWorkspace({api}:{api:Api}) {
     {(tab==='Coupons'||tab==='Support'||tab==='Partners'||tab==='Audit')&&<OperationsTools key={tab} api={api} kind={tab}/>}
     {error&&<p className="workflow-error" role="status">{error}</p>}
     {!data?<p>Loading operations…</p>:<>
-      {tab==='Overview'&&<><LaunchReadiness api={api}/><div className="stats">
+      {tab==='Overview'&&<><LaunchReadiness api={api}/><LaunchPlan api={api}/><div className="stats">
         {[[data.summary.total_orders,'TOTAL ORDERS'],[data.summary.active_orders,'ACTIVE'],[data.summary.completed_orders,'DELIVERED'],
           [data.summary.cancelled_orders,'CANCELLED'],['₹'+(Number(data.summary.revenue_cents)/100).toFixed(2),'DELIVERED SALES'],
           [data.summary.online_riders,'ONLINE RIDERS'],[data.summary.offline_riders,'OFFLINE RIDERS'],[data.summary.open_restaurants,'OPEN KITCHENS'],

@@ -5,11 +5,13 @@ import { Router, type Request, type Response, type NextFunction } from 'express'
 import type { Pool } from 'pg';
 import { z } from 'zod';
 import { requestRefund, checkRefund } from './payment-links.js';
+import { launchPlanRouter } from './launch-plan.js';
 
 const wrap=(fn:(req:Request,res:Response)=>Promise<unknown>)=>(req:Request,res:Response,next:NextFunction)=>{void fn(req,res).catch(next)};
 const id=z.string().uuid();
 export function adminRouter(pool:Pool) {
   const router=Router();
+  router.use('/launch-plan',launchPlanRouter(pool));
   router.get('/launch-readiness',wrap(async(_req,res)=>{
     const counts=await pool.query(`SELECT
       (SELECT count(*)::int FROM partner_approvals WHERE status='APPROVED') AS approved_partners,
